@@ -1,0 +1,132 @@
+<section class="panel">
+  <h2>
+    {{ "admin.backups.title" | t }}
+    @if (overview(); as o) {
+      <cng-badge [status]="healthBadge[o.health]" icon>{{ healthLabel[o.health] | t }}</cng-badge>
+    }
+  </h2>
+  @if (error(); as text) {
+    <cng-alert status="negative">{{ text }}</cng-alert>
+  }
+  @if (overview() === null && error() === null) {
+    <p class="note">{{ "common.loading" | t }}</p>
+  }
+  @if (overview(); as o) {
+    @if (hint() !== "") {
+      @if (o.health === "failed") {
+        <cng-alert status="negative">{{ hint() }}</cng-alert>
+      } @else {
+        <p class="note">{{ hint() }}</p>
+      }
+    }
+    <cng-key-figures [columns]="4">
+      <cng-key-figure [label]="'admin.backups.lastSuccessful' | t" [value]="when(o.status?.last_success_at)" />
+      <cng-key-figure [label]="'admin.backups.kept' | t" [value]="'' + o.sets.length" />
+      <cng-key-figure [label]="'admin.backups.together' | t" [value]="i18n.bytes(o.total_bytes)" />
+      <cng-key-figure
+        [label]="'admin.backups.latestTook' | t"
+        [value]="latestTook(o)"
+      />
+    </cng-key-figures>
+    @if (o.sets.length > 0) {
+      <cng-data-grid
+        class="grid"
+        [label]="'admin.backups.title' | t"
+        [columns]="columns()"
+        [rows]="o.sets"
+        [rowId]="rowId"
+        [locale]="i18n.locale()"
+        [emptyText]="'admin.backups.noneYet' | t"
+      />
+    }
+
+    @if (o.schedule; as schedule) {
+      <div class="sub">
+        <h3>
+          {{ "admin.schedule.title" | t }}
+          <cng-badge status="neutral">{{ scheduleSource[schedule.source] | t }}</cng-badge>
+          @if (canConfigure()) {
+            <button cngButton="secondary" type="button" (click)="scheduleOpen.set(true)">
+              {{ "admin.schedule.edit" | t }}
+            </button>
+          }
+        </h3>
+        <cng-key-figures [columns]="3">
+          <cng-key-figure [label]="'admin.schedule.daily' | t" [value]="schedule.at" />
+          <cng-key-figure [label]="'admin.schedule.zone' | t" [value]="schedule.timezone" />
+          <cng-key-figure [label]="'admin.schedule.next' | t" [value]="when(schedule.next_run)" />
+        </cng-key-figures>
+      </div>
+    }
+
+    @if (o.health !== "not_configured") {
+      <div class="sub">
+        <h3>
+          {{ "admin.drill.title" | t }}
+          <cng-badge [status]="drillBadge[o.drill.state]" icon>{{ drillLabel[o.drill.state] | t }}</cng-badge>
+        </h3>
+        @if (o.drill.state === "never" || o.drill.state === "stale") {
+          <p class="note">{{ drillNote[o.drill.state] | t }}</p>
+        }
+        @if (o.drill.at; as at) {
+          <cng-key-figures [columns]="3">
+            <cng-key-figure [label]="'admin.drill.lastRun' | t" [value]="when(at)" />
+            <cng-key-figure [label]="'admin.drill.set' | t" [value]="o.drill.set ?? '—'" />
+            <cng-key-figure [label]="'admin.backups.latestTook' | t" [value]="seconds(o.drill.duration_ms ?? 0)" />
+          </cng-key-figures>
+        }
+        @if (o.drill.state === "failed" && o.drill.reason) {
+          <cng-alert status="negative">{{ o.drill.reason }}</cng-alert>
+        }
+        @for (line of o.drill.failures; track line) {
+          <cng-alert status="negative">{{ line }}</cng-alert>
+        }
+      </div>
+    }
+
+    @let offsite = o.offsite;
+    <div class="sub">
+      <h3>
+        {{ "admin.offsite.title" | t }}
+        <cng-badge [status]="offsiteBadge[offsite.state]" icon>{{ offsiteLabel[offsite.state] | t }}</cng-badge>
+        @if (canConfigure()) {
+          <button cngButton="secondary" type="button" (click)="openOffsite()">
+            {{ (offsite.state === "none" ? "admin.offsite.setUp" : "common.edit") | t }}
+          </button>
+          @if (offsite.state !== "none" && offsite.state !== "disabled") {
+            <button cngButton="secondary" type="button" [disabled]="copying() || waiting()" (click)="copyNow()">
+              {{ "admin.offsite.copyNow" | t }}
+            </button>
+          }
+        }
+      </h3>
+      @if (offsite.state === "none") {
+        <p class="note">{{ "admin.offsite.noneNote" | t }}</p>
+      } @else {
+        <cng-key-figures [columns]="4">
+          <cng-key-figure [label]="'admin.offsite.target' | t" [value]="offsite.label ?? '—'" />
+          <cng-key-figure [label]="'admin.backups.lastSuccessful' | t" [value]="when(offsite.last_success_at)" />
+          <cng-key-figure [label]="'admin.offsite.copiesThere' | t" [value]="'' + offsite.remote_sets" />
+          <cng-key-figure [label]="'admin.backups.together' | t" [value]="i18n.bytes(offsite.remote_bytes)" />
+        </cng-key-figures>
+      }
+      @if (offsite.state === "failed" && offsite.message) {
+        <cng-alert status="negative">{{ offsite.message }}</cng-alert>
+      }
+      @if (offsite.state === "stale") {
+        <p class="note">{{ "admin.offsite.staleNote" | t }}</p>
+      }
+    </div>
+  }
+</section>
+
+@if (overview()?.schedule; as schedule) {
+  <app-schedule-dialog
+    [(open)]="scheduleOpen"
+    [at]="schedule.at"
+    [timezone]="schedule.timezone"
+    [fromDashboard]="schedule.source === 'dashboard'"
+    (saved)="scheduleSaved()"
+  />
+}
+<app-offsite-dialog [(open)]="offsiteOpen" [target]="target()" (saved)="load()" />

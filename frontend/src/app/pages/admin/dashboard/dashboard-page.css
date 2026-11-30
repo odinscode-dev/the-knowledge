@@ -1,0 +1,21 @@
+.period {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--cng-space-4);
+}
+
+.note {
+  color: var(--cng-text-secondary);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(24rem, 1fr));
+  gap: var(--cng-space-5);
+  align-items: start;
+}
+
+.full {
+  grid-column: 1 / -1;
+}

@@ -1,0 +1,85 @@
+<cng-modal
+  [open]="open()"
+  (openChange)="close($event)"
+  [heading]="(step() === 'dates' ? 'document.validity.title' : stateTexts().title) | t"
+  size="small"
+  [dismissible]="!busy()"
+  [closeLabel]="'common.cancel' | t"
+>
+  @if (step() === "dates") {
+    <p class="state">{{ stateText() }}</p>
+    @for (line of invalidatedLines(); track line) {
+      <p class="state">{{ line }}</p>
+    }
+    <div class="dates">
+      <cng-form-field [label]="'document.validity.from' | t" [helper]="'document.validity.fromHint' | t">
+        <input
+          cngInput
+          type="date"
+          [disabled]="busy()"
+          [value]="days().from"
+          (input)="days.set({ from: text($event), until: days().until })"
+        />
+      </cng-form-field>
+      <cng-form-field [label]="'document.validity.until' | t" [helper]="'document.validity.untilHint' | t">
+        <input
+          cngInput
+          type="date"
+          [disabled]="busy()"
+          [value]="days().until"
+          (input)="days.set({ from: days().from, until: text($event) })"
+        />
+      </cng-form-field>
+    </div>
+    @if (dateProblem(); as problem) {
+      <cng-alert status="negative">{{ problem }}</cng-alert>
+    } @else if (pastHint()) {
+      <cng-alert status="info">{{ "document.validity.pastHint" | t }}</cng-alert>
+    }
+  } @else {
+    <p>{{ stateTexts().message | t: { title: detail().title } }}</p>
+  }
+  <cng-form-field [label]="'document.validity.reason' | t" [helper]="'document.validity.reasonHint' | t">
+    <textarea
+      cngTextarea
+      rows="3"
+      [disabled]="busy()"
+      [value]="reason()"
+      (input)="reason.set(text($event))"
+    ></textarea>
+  </cng-form-field>
+  @if (error(); as text) {
+    <cng-alert status="negative">{{ text }}</cng-alert>
+  }
+  <ng-container cngModalFooter>
+    @if (step() === "dates") {
+      <button
+        class="state-action"
+        [cngButton]="invalidating() ? 'negative' : 'secondary'"
+        type="button"
+        [disabled]="busy()"
+        (click)="step.set('state')"
+      >
+        {{ (invalidating() ? "document.validity.invalidate" : "document.validity.reinstate") | t }}
+      </button>
+      <button cngButton="ghost" type="button" [disabled]="busy()" (click)="open.set(false)">
+        {{ "common.cancel" | t }}
+      </button>
+      <button cngButton="primary" type="button" [disabled]="busy() || !canSave()" (click)="saveDates()">
+        {{ "common.save" | t }}
+      </button>
+    } @else {
+      <button cngButton="ghost" type="button" [disabled]="busy()" (click)="step.set('dates')">
+        {{ "document.validity.back" | t }}
+      </button>
+      <button
+        [cngButton]="invalidating() ? 'negative' : 'primary'"
+        type="button"
+        [disabled]="busy()"
+        (click)="confirmState()"
+      >
+        {{ stateTexts().confirm | t }}
+      </button>
+    }
+  </ng-container>
+</cng-modal>

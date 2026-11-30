@@ -1,0 +1,164 @@
+<cng-page [heading]="'curator.title' | t">
+  @if (summary()) {
+    <p class="note">{{ summary() }}</p>
+  }
+  <p class="hint">{{ hint() }}</p>
+  @if (lastRun(); as run) {
+    @if (run.error !== "") {
+      <cng-alert status="negative">
+        {{ "curator.lastRunFailed" | t: { when: i18n.dateTime(run.started_at) } }}
+      </cng-alert>
+    }
+  }
+  @if (report(); as r) {
+    @if (r.last_success !== null) {
+      <p class="note">
+        {{ "curator.change" | t: { new: newCount(), unchanged: findings().length - newCount(), resolved: r.resolved.length } }}
+      </p>
+    }
+  }
+  <div class="filters">
+    <label class="field">
+      <span class="field-label">{{ "curator.filter.severity" | t }}</span>
+      <select cngSelect (change)="pickSeverity($event)">
+        <option value="" [selected]="severity() === undefined">{{ "curator.filter.allSeverities" | t }}</option>
+        @for (s of severities; track s) {
+          <option [value]="s" [selected]="severity() === s">{{ severityLabel(s) }}</option>
+        }
+      </select>
+    </label>
+    <label class="field">
+      <span class="field-label">{{ "curator.filter.kind" | t }}</span>
+      <select cngSelect (change)="pickKind($event)">
+        <option value="" [selected]="kind() === undefined">{{ "curator.filter.allKinds" | t }}</option>
+        @for (k of kinds; track k) {
+          <option [value]="k" [selected]="kind() === k">{{ kindLabel(k) }}</option>
+        }
+      </select>
+    </label>
+    @if ((report()?.muted ?? 0) > 0) {
+      <span class="note">{{ "curator.muted" | t: { count: report()?.muted ?? 0 } }}</span>
+    }
+    <span class="exports">
+      <a [href]="markdownUrl()" download>{{ "curator.export.markdown" | t }}</a>
+      <a [href]="jsonUrl()" download>{{ "curator.export.json" | t }}</a>
+    </span>
+  </div>
+
+  @if (error(); as text) {
+    <cng-alert status="negative">{{ text }}</cng-alert>
+  }
+
+  <h2>{{ "curator.open.title" | t }}</h2>
+  <cng-data-grid
+    class="grid"
+    [label]="'curator.open.title' | t"
+    [columns]="findingColumns()"
+    [rows]="findings()"
+    [rowId]="findingId"
+    [locale]="i18n.locale()"
+    [loading]="report() === null && error() === null"
+    [loadingText]="'common.loading' | t"
+    [emptyText]="'curator.empty' | t"
+  >
+    <ng-template cngDataGridCell="severity" [cngDataGridCellOf]="findings()" let-row>
+      <cng-badge [status]="severityBadge[row.severity]">{{ severityLabel(row.severity) }}</cng-badge>
+    </ng-template>
+    <ng-template cngDataGridCell="title" [cngDataGridCellOf]="findings()" let-row>
+      <a [routerLink]="['/documents', row.document_id]">{{ titleOf(row.title) }}</a>
+    </ng-template>
+    <ng-template cngDataGridCell="firstSeen" [cngDataGridCellOf]="findings()" let-row>
+      {{ i18n.dateTime(row.first_seen_at) }}
+      @if (row.new) {
+        <cng-badge status="info">{{ "curator.new" | t }}</cng-badge>
+      }
+    </ng-template>
+    <ng-template cngDataGridCell="actions" [cngDataGridCellOf]="findings()" let-row>
+      @if (row.kind === "duplicate_candidate") {
+        <button
+          cngButton="ghost"
+          type="button"
+          [attr.aria-label]="'curator.twins.actionNamed' | t: { name: titleOf(row.title) }"
+          (click)="compare(row)"
+        >
+          {{ "curator.twins.action" | t }}
+        </button>
+      }
+      @if (canMute()) {
+        <button
+          cngButton="ghost"
+          type="button"
+          [attr.aria-label]="'curator.mute.actionNamed' | t: { name: titleOf(row.title) }"
+          (click)="mute(row)"
+        >
+          {{ "curator.mute.action" | t }}
+        </button>
+      }
+    </ng-template>
+  </cng-data-grid>
+
+  <h2>{{ "curator.trend.title" | t }}</h2>
+  @if (trend().length < 2) {
+    <p class="note">{{ "curator.trend.tooShort" | t }}</p>
+  } @else {
+    <cng-sparkline
+      class="trend"
+      [label]="'curator.trend.series' | t"
+      [points]="trend()"
+      height="8rem"
+      [padding]="0.1"
+    />
+  }
+
+  <h2>{{ "curator.resolved.title" | t }}</h2>
+  <cng-data-grid
+    class="grid small"
+    [label]="'curator.resolved.title' | t"
+    [columns]="resolvedColumns()"
+    [rows]="report()?.resolved ?? []"
+    [rowId]="findingId"
+    [locale]="i18n.locale()"
+    [emptyText]="'curator.resolved.empty' | t"
+  >
+    <ng-template cngDataGridCell="title" [cngDataGridCellOf]="report()?.resolved ?? []" let-row>
+      <a [routerLink]="['/documents', row.document_id]">{{ titleOf(row.title) }}</a>
+    </ng-template>
+  </cng-data-grid>
+
+  <h2>{{ "curator.mutes.title" | t }}</h2>
+  <cng-data-grid
+    class="grid small"
+    [label]="'curator.mutes.title' | t"
+    [columns]="muteColumns()"
+    [rows]="report()?.mutes ?? []"
+    [rowId]="muteId"
+    [locale]="i18n.locale()"
+    [emptyText]="'curator.mutes.empty' | t"
+  >
+    <ng-template cngDataGridCell="title" [cngDataGridCellOf]="report()?.mutes ?? []" let-row>
+      <a [routerLink]="['/documents', row.document_id]">{{ titleOf(row.title) }}</a>
+    </ng-template>
+    <ng-template cngDataGridCell="actions" [cngDataGridCellOf]="report()?.mutes ?? []" let-row>
+      <button
+        cngButton="ghost"
+        type="button"
+        [attr.aria-label]="'curator.unmute.actionNamed' | t: { name: titleOf(row.title) }"
+        (click)="askUnmute(row)"
+      >
+        {{ "curator.unmute.action" | t }}
+      </button>
+    </ng-template>
+  </cng-data-grid>
+
+  <app-curator-gaps [canDecide]="canMute()" />
+</cng-page>
+
+<app-mute-dialog [(open)]="muteOpen" [finding]="muting()" [title]="muteTitle()" (muted)="muted()" />
+<app-twins-dialog [(open)]="twinsOpen" [finding]="comparing()" />
+<app-confirm-dialog
+  [(open)]="unmuteOpen"
+  [heading]="'curator.unmute.title' | t"
+  [message]="unmuteMessage()"
+  [confirmText]="'curator.unmute.action' | t"
+  [action]="unmute"
+/>

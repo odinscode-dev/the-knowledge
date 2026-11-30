@@ -1,0 +1,26 @@
+# Example gold set for the censor (backend/cmd/censor). Copy it to
+# goldset-<instance>.yaml (kept out of git: it names real questions and document
+# ids), replace the questions with ones people really asked and the UUIDs with the
+# documents of your instance that answer them. Format: internal/censor/gold.
+instance: example
+questions:
+  - id: titration-indicator
+    question: Welcher Indikator passt zur Titration einer starken Säure mit einer starken Base?
+    category: fact
+    expect:
+      - 11111111-1111-1111-1111-111111111111
+  - id: backup-retention
+    question: wie lange werden backups aufbewahrt
+    category: fact
+    expect:
+      - 22222222-2222-2222-2222-222222222222
+    holdout: true
+  - id: why-postgres-graph
+    question: Warum liegt der Graph in Postgres und nicht in einer eigenen Graphdatenbank?
+    category: decision
+    expect:
+      - 33333333-3333-3333-3333-333333333333
+  - id: no-coffee-machine
+    question: Wie entkalke ich die Kaffeemaschine?
+    category: term
+    expect_none: true

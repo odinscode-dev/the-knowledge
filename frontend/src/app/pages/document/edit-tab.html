@@ -1,0 +1,40 @@
+@if (error(); as text) {
+  <cng-alert status="negative">{{ text }}</cng-alert>
+}
+<div class="editor">
+  <cng-form-field [label]="'document.edit.title' | t" required>
+    <input cngInput required [disabled]="disabled()" [value]="draft().title" (input)="setTitle($event)" />
+  </cng-form-field>
+  @let d = draft();
+  @if (d.mode === "text") {
+    <p class="note">{{ "document.edit.hintText" | t }}</p>
+    <cng-form-field [label]="'document.edit.text' | t">
+      <textarea cngTextarea rows="30" [disabled]="disabled()" [value]="d.text" (input)="setText($event)"></textarea>
+    </cng-form-field>
+  } @else {
+    <p class="note">{{ "document.edit.hintPassages" | t }}</p>
+    @for (passage of d.passages; track passage.key; let i = $index) {
+      <div class="passage">
+        <cng-form-field [label]="'document.edit.passage' | t: { number: i + 1 }">
+          <textarea
+            cngTextarea
+            [rows]="rows(passage.content)"
+            [disabled]="disabled()"
+            [value]="passage.content"
+            (input)="setPassage(passage.key, $event)"
+          ></textarea>
+        </cng-form-field>
+        <div class="passage-tools">
+          <button cngButton="ghost" type="button" [disabled]="disabled()" (click)="insertAfter(i)">
+            {{ "document.edit.insert" | t }}
+          </button>
+          @if (d.passages.length > 1) {
+            <button cngButton="ghost" type="button" [disabled]="disabled()" (click)="removePassage(passage.key)">
+              {{ "document.edit.remove" | t: { number: i + 1 } }}
+            </button>
+          }
+        </div>
+      </div>
+    }
+  }
+</div>

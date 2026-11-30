@@ -1,0 +1,18 @@
+# Backend build context is the repo root (frontend-build stage needs
+# frontend/, the Go build stage needs backend/) — keep it to just source.
+.git/
+dist/
+supabase/volumes/db/data/
+supabase/volumes/storage/
+
+backend/tmp/
+backend/bin/
+
+node_modules/
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+
+.claude/
+assets/
+*.md

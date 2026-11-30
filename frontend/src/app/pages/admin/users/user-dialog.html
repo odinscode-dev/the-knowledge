@@ -1,0 +1,82 @@
+<cng-modal
+  [open]="open()"
+  (openChange)="close($event)"
+  [heading]="heading()"
+  size="medium"
+  [dismissible]="!busy()"
+  [closeLabel]="'common.cancel' | t"
+>
+  <div class="form">
+    @if (creating()) {
+      <cng-form-field [label]="'admin.users.login' | t" [helper]="'admin.users.loginHint' | t">
+        <input
+          cngInput
+          autocomplete="off"
+          autocapitalize="none"
+          spellcheck="false"
+          [placeholder]="'admin.users.loginPlaceholder' | t"
+          [disabled]="busy()"
+          [value]="login()"
+          (input)="login.set(text($event))"
+        />
+      </cng-form-field>
+      <cng-form-field [label]="'admin.users.password' | t" [helper]="'admin.users.passwordHint' | t">
+        <cng-password [showLabel]="'login.showPassword' | t">
+          <input
+            cngInput
+            type="password"
+            autocomplete="new-password"
+            [disabled]="busy()"
+            [value]="password()"
+            (input)="password.set(text($event))"
+          />
+        </cng-password>
+      </cng-form-field>
+    }
+    <cng-form-field [label]="'admin.users.firstName' | t">
+      <input cngInput [disabled]="busy()" [value]="firstName()" (input)="firstName.set(text($event))" />
+    </cng-form-field>
+    <cng-form-field [label]="'admin.users.lastName' | t">
+      <input cngInput [disabled]="busy()" [value]="lastName()" (input)="lastName.set(text($event))" />
+    </cng-form-field>
+    <cng-form-field [label]="'admin.users.role' | t">
+      <select cngSelect [disabled]="busy()" (change)="pickRole($event)">
+        @for (r of roles; track r) {
+          <option [value]="r" [selected]="role() === r">{{ roleLabel(r) }}</option>
+        }
+      </select>
+    </cng-form-field>
+    @if (takesGroups()) {
+      <fieldset class="groups">
+        <legend>{{ "admin.users.groups" | t }}</legend>
+        @for (g of groups(); track g.id) {
+          <label cngChoice>
+            <input
+              type="checkbox"
+              cngCheckbox
+              [disabled]="busy()"
+              [checked]="groupIds().includes(g.id)"
+              (change)="toggleGroup(g.id, $event)"
+            />
+            {{ g.name }}
+          </label>
+        } @empty {
+          <p class="hint">{{ "admin.users.groupsNone" | t }}</p>
+        }
+      </fieldset>
+    } @else {
+      <p class="hint">{{ "admin.users.noGroupsForRole" | t }}</p>
+    }
+    @if (error(); as text) {
+      <cng-alert status="negative">{{ text }}</cng-alert>
+    }
+  </div>
+  <ng-container cngModalFooter>
+    <button cngButton="ghost" type="button" [disabled]="busy()" (click)="open.set(false)">
+      {{ "common.cancel" | t }}
+    </button>
+    <button cngButton="primary" type="button" [disabled]="!canSubmit()" (click)="submit()">
+      {{ (creating() ? "common.create" : "common.save") | t }}
+    </button>
+  </ng-container>
+</cng-modal>

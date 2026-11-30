@@ -1,0 +1,140 @@
+@if (detail(); as d) {
+  <cng-page [heading]="d.title">
+    <div cngPageStatus class="status">
+      @if (!d.valid) {
+        <cng-badge status="negative" icon>{{ "document.status.notValid" | t }}</cng-badge>
+      } @else if (d.expired) {
+        <cng-badge status="critical" icon>{{ "document.status.expired" | t }}</cng-badge>
+      } @else if (d.approved) {
+        <cng-badge status="positive" icon>{{ "document.status.approved" | t }}</cng-badge>
+      }
+      @if (!d.approved && !d.rejected) {
+        <cng-badge status="info" icon>{{ "document.status.pending" | t }}</cng-badge>
+      }
+      @if (d.rejected) {
+        <cng-badge status="negative" icon>{{ "document.status.rejected" | t }}</cng-badge>
+      }
+      @if (d.graph_status === "failed") {
+        <cng-badge status="negative" icon>{{ "knowledge.viewer.graphFailed" | t }}</cng-badge>
+      }
+    </div>
+
+    <div cngPageActions class="actions">
+      @if (draft() !== null) {
+        <button cngButton="ghost" type="button" [disabled]="saving()" (click)="draft.set(null)">
+          {{ "common.cancel" | t }}
+        </button>
+        <button cngButton="primary" type="button" [disabled]="saving()" (click)="save()">
+          {{ "common.save" | t }}
+        </button>
+      } @else {
+        @if (canApprove()) {
+          <button cngButton="primary" type="button" [disabled]="approving()" (click)="approve()">
+            {{ "knowledge.viewer.approve" | t }}
+          </button>
+        }
+        @if (canReject()) {
+          <button cngButton="secondary" type="button" [disabled]="approving()" (click)="rejectOpen.set(true)">
+            {{ "knowledge.viewer.reject" | t }}
+          </button>
+        }
+        @if (d.permissions.edit) {
+          <button cngButton="primary" type="button" (click)="startEdit()">{{ "common.edit" | t }}</button>
+          <button cngButton="secondary" type="button" (click)="departmentsOpen.set(true)">
+            {{ "document.action.departments" | t }}
+          </button>
+          <button cngButton="secondary" type="button" (click)="validityOpen.set(true)">
+            {{ "document.action.validity" | t }}
+          </button>
+        }
+        @if (d.storage_path) {
+          <button cngButton="secondary" type="button" (click)="originalOpen.set(true)">
+            {{ "document.action.original" | t }}
+          </button>
+        }
+        @if (d.permissions.edit) {
+          <button cngButton="negative" type="button" (click)="deleteOpen.set(true)">
+            {{ "common.delete" | t }}
+          </button>
+        }
+      }
+    </div>
+
+    <p class="back"><a routerLink="/search">← {{ "nav.knowledge" | t }}</a></p>
+    <cng-value-list class="facts" [items]="facts()" [columns]="2" />
+
+    @if (draft(); as edit) {
+      <app-edit-tab [draft]="edit" (draftChange)="draft.set($event)" [disabled]="saving()" [error]="editError()" />
+    } @else {
+      <cng-tabs [selected]="selectedTab()" (selectedChange)="selectTab($event)" [label]="d.title">
+        @for (value of documentTabs; track value) {
+          <cng-tab [value]="value" [label]="tabLabel(value)">
+            @if (selectedTab() === value) {
+              @switch (value) {
+                @case ("text") {
+                  <app-text-tab [detail]="d" />
+                }
+                @case ("passages") {
+                  <app-passages-tab [detail]="d" />
+                }
+                @case ("attachments") {
+                  <app-attachments-tab [documentId]="d.document_id" [canEdit]="d.permissions.edit" />
+                }
+                @case ("versions") {
+                  <app-versions-tab
+                    [detail]="d"
+                    [versions]="versions()"
+                    [currentNumber]="currentNumber()"
+                    (changed)="reloadAfterVersionChange()"
+                  />
+                }
+                @case ("relations") {
+                  <app-relations-tab [detail]="d" />
+                }
+              }
+            }
+          </cng-tab>
+        }
+      </cng-tabs>
+    }
+  </cng-page>
+
+  <app-departments-dialog
+    [(open)]="departmentsOpen"
+    [documentId]="d.document_id"
+    [current]="docDepts()"
+    [departments]="departments()"
+    (changed)="reloadDepts()"
+  />
+  <app-reject-dialog
+    [(open)]="rejectOpen"
+    [documentId]="d.document_id"
+    [title]="d.title"
+    (rejected)="rejected()"
+  />
+  <app-validity-dialog [(open)]="validityOpen" [detail]="d" (changed)="validityChanged()" />
+  <app-original-dialog
+    [(open)]="originalOpen"
+    [documentId]="d.document_id"
+    [title]="d.title"
+    [contentType]="d.storage_content_type ?? null"
+    [hasPreview]="d.storage_preview_path != null"
+  />
+  <app-confirm-dialog
+    [(open)]="deleteOpen"
+    [heading]="'document.delete.title' | t"
+    [message]="deleteMessage()"
+    [confirmText]="'document.delete.confirm' | t"
+    danger
+    [action]="deleteDocument"
+  />
+} @else {
+  <div class="loading">
+    @if (loadError(); as text) {
+      <cng-alert status="negative">{{ text }}</cng-alert>
+      <a cngButton="secondary" routerLink="/search">{{ "document.back" | t }}</a>
+    } @else {
+      <p>{{ "common.loading" | t }}</p>
+    }
+  </div>
+}

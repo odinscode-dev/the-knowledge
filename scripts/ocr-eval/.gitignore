@@ -1,0 +1,5 @@
+*.png
+*.jpg
+truth.json
+pages/
+extract.test

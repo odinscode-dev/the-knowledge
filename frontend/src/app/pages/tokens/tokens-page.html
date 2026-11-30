@@ -1,0 +1,86 @@
+<cng-page fill [heading]="'admin.tokens.title' | t">
+  <button cngPageActions cngButton="primary" type="button" (click)="createOpen.set(true)">
+    {{ "admin.tokens.new" | t }}
+  </button>
+  @if (error(); as text) {
+    <cng-alert status="negative">{{ text }}</cng-alert>
+  }
+  <cng-data-grid
+    class="grid"
+    [label]="'admin.tokens.title' | t"
+    [columns]="columns()"
+    [rows]="tokens()"
+    [rowId]="rowId"
+    [locale]="i18n.locale()"
+    [loading]="loading()"
+    [loadingText]="'common.loading' | t"
+    [emptyText]="'admin.tokens.empty' | t"
+  >
+    <ng-template cngDataGridCell="status" [cngDataGridCellOf]="tokens()" let-row>
+      <cng-badge [status]="badge(row)" icon>{{ statusLabel(row) }}</cng-badge>
+    </ng-template>
+    <ng-template cngDataGridCell="actions" [cngDataGridCellOf]="tokens()" let-row>
+      @if (canRestrictScopes() && status(row) === "active") {
+        <button
+          cngButton="ghost"
+          type="button"
+          [attr.aria-label]="'admin.tokens.editAccessNamed' | t: { name: name(row) }"
+          (click)="edit(row)"
+        >
+          {{ "admin.tokens.editAccess" | t }}
+        </button>
+      }
+      @if (status(row) === "active") {
+        <button
+          cngButton="ghost"
+          type="button"
+          [attr.aria-label]="
+            (row.trusted_write ? 'admin.tokens.requireAskingNamed' : 'admin.tokens.allowTrustedNamed')
+              | t: { name: name(row) }
+          "
+          (click)="toggleTrusted(row)"
+        >
+          {{ (row.trusted_write ? "admin.tokens.requireAsking" : "admin.tokens.allowTrusted") | t }}
+        </button>
+        <button
+          cngButton="ghost"
+          type="button"
+          [attr.aria-label]="
+            (row.use_secrets ? 'admin.tokens.denySecretsNamed' : 'admin.tokens.allowSecretsNamed')
+              | t: { name: name(row) }
+          "
+          (click)="toggleSecrets(row)"
+        >
+          {{ (row.use_secrets ? "admin.tokens.denySecrets" : "admin.tokens.allowSecrets") | t }}
+        </button>
+        <button
+          cngButton="ghost"
+          type="button"
+          [attr.aria-label]="'admin.tokens.revokeNamed' | t: { name: name(row) }"
+          (click)="ask(row, 'revoke')"
+        >
+          {{ "admin.tokens.revoke" | t }}
+        </button>
+      }
+      <button
+        cngButton="ghost"
+        type="button"
+        [attr.aria-label]="'common.deleteNamed' | t: { name: name(row) }"
+        (click)="ask(row, 'delete')"
+      >
+        {{ "common.delete" | t }}
+      </button>
+    </ng-template>
+  </cng-data-grid>
+</cng-page>
+
+<app-create-token-dialog [(open)]="createOpen" [canRestrictScopes]="canRestrictScopes()" (created)="reload()" />
+<app-edit-scopes-dialog [(open)]="editOpen" [token]="editing()" (saved)="reload()" />
+<app-confirm-dialog
+  [(open)]="confirmOpen"
+  [heading]="pendingHeading()"
+  [message]="pendingMessage()"
+  [confirmText]="pendingConfirm()"
+  danger
+  [action]="run"
+/>

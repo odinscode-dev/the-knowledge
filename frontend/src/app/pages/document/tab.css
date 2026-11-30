@@ -1,0 +1,45 @@
+:host {
+  display: block;
+}
+
+.upload {
+  display: grid;
+  justify-items: start;
+  gap: var(--cng-space-3);
+  max-inline-size: 36rem;
+  margin-block-end: var(--cng-space-5);
+}
+
+.tab-grid {
+  display: block;
+  block-size: clamp(10rem, 40dvh, 28rem);
+}
+
+.note {
+  color: var(--cng-text-secondary);
+}
+
+.section-title {
+  margin: var(--cng-space-5) 0 var(--cng-space-3);
+  font-size: var(--cng-fs-h3, 1.1rem);
+}
+
+.muted {
+  color: var(--cng-text-secondary);
+}
+
+.editor {
+  display: grid;
+  gap: var(--cng-space-4);
+  max-inline-size: 60rem;
+}
+
+.passage {
+  display: grid;
+  gap: var(--cng-space-2);
+}
+
+.passage-tools {
+  display: flex;
+  gap: var(--cng-space-3);
+}

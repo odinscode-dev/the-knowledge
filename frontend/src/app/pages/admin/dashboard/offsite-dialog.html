@@ -1,0 +1,125 @@
+<cng-modal
+  [open]="open()"
+  (openChange)="close($event)"
+  [heading]="'admin.offsite.title' | t"
+  size="medium"
+  [dismissible]="!busy()"
+  [closeLabel]="'common.cancel' | t"
+>
+  @if (confirmRemove()) {
+    <p>{{ "admin.offsite.removeMessage" | t }}</p>
+  } @else {
+    <div class="form">
+      <div class="kinds" role="group">
+        <button
+          [cngButton]="kind() === 's3' ? 'primary' : 'secondary'"
+          type="button"
+          (click)="kind.set('s3')"
+        >
+          {{ "admin.offsite.s3" | t }}
+        </button>
+        <button
+          [cngButton]="kind() === 'sftp' ? 'primary' : 'secondary'"
+          type="button"
+          (click)="kind.set('sftp')"
+        >
+          {{ "admin.offsite.sftp" | t }}
+        </button>
+      </div>
+
+      @if (kind() === "s3") {
+        <cng-form-field [label]="'admin.offsite.endpoint' | t" [helper]="'admin.offsite.endpointHint' | t">
+          <input cngInput placeholder="https://s3.example.com" [value]="settings().endpoint ?? ''" (input)="set({ endpoint: text($event) })" />
+        </cng-form-field>
+        <cng-form-field [label]="'admin.offsite.bucket' | t" [helper]="'admin.offsite.bucketHint' | t">
+          <input cngInput [value]="settings().bucket ?? ''" (input)="set({ bucket: text($event) })" />
+        </cng-form-field>
+        <cng-form-field [label]="'admin.offsite.region' | t" [helper]="'admin.offsite.regionHint' | t">
+          <input cngInput [value]="settings().region ?? ''" (input)="set({ region: text($event) })" />
+        </cng-form-field>
+        <cng-form-field [label]="'admin.offsite.folder' | t" [helper]="'admin.offsite.folderHint' | t">
+          <input cngInput [value]="settings().path ?? ''" (input)="set({ path: text($event) })" />
+        </cng-form-field>
+        <cng-form-field [label]="'admin.offsite.caCert' | t" [helper]="'admin.offsite.caCertHint' | t">
+          <textarea cngTextarea rows="3" [value]="settings().ca_cert ?? ''" (input)="set({ ca_cert: text($event) })"></textarea>
+        </cng-form-field>
+        <cng-form-field [label]="'admin.offsite.accessKey' | t" [helper]="keepHint()">
+          <input cngInput autocomplete="off" [value]="accessKey()" (input)="accessKey.set(text($event))" />
+        </cng-form-field>
+        <cng-form-field [label]="'admin.offsite.secretKey' | t" [helper]="keepHint()">
+          <input cngInput type="password" autocomplete="off" [value]="secretKey()" (input)="secretKey.set(text($event))" />
+        </cng-form-field>
+      } @else {
+        <cng-form-field [label]="'admin.offsite.host' | t">
+          <input cngInput [value]="settings().host ?? ''" (input)="set({ host: text($event) })" />
+        </cng-form-field>
+        <cng-form-field [label]="'admin.offsite.port' | t" [helper]="'admin.offsite.portHint' | t">
+          <input cngInput inputmode="numeric" [value]="settings().port ?? ''" (input)="setPort(text($event))" />
+        </cng-form-field>
+        <cng-form-field [label]="'admin.offsite.user' | t">
+          <input cngInput [value]="settings().user ?? ''" (input)="set({ user: text($event) })" />
+        </cng-form-field>
+        <cng-form-field [label]="'admin.offsite.hostKey' | t" [helper]="'admin.offsite.hostKeyHint' | t">
+          <textarea cngTextarea rows="3" [value]="settings().host_key ?? ''" (input)="set({ host_key: text($event) })"></textarea>
+        </cng-form-field>
+        <cng-form-field [label]="'admin.offsite.folder' | t" [helper]="'admin.offsite.sftpFolderHint' | t">
+          <input cngInput [value]="settings().path ?? ''" (input)="set({ path: text($event) })" />
+        </cng-form-field>
+        <cng-form-field
+          [label]="'admin.offsite.password' | t"
+          [helper]="editing() ? keepHint() : ('admin.offsite.passwordHint' | t)"
+        >
+          <input cngInput type="password" autocomplete="off" [value]="password()" (input)="password.set(text($event))" />
+        </cng-form-field>
+        <cng-form-field
+          [label]="'admin.offsite.privateKey' | t"
+          [helper]="editing() ? keepHint() : ('admin.offsite.privateKeyHint' | t)"
+        >
+          <textarea cngTextarea rows="3" [value]="privateKey()" (input)="privateKey.set(text($event))"></textarea>
+        </cng-form-field>
+      }
+
+      @if (editing()) {
+        <p>{{ "admin.offsite.passphraseFixed" | t }}</p>
+        <label cngChoice>
+          <input type="checkbox" cngCheckbox [checked]="enabled()" (change)="enabled.set(checked($event))" />
+          {{ "admin.offsite.enabled" | t }}
+        </label>
+      } @else {
+        <cng-form-field [label]="'admin.offsite.passphrase' | t" [helper]="'admin.offsite.passphraseHint' | t">
+          <input cngInput class="passphrase" [value]="passphrase()" (input)="passphrase.set(text($event))" />
+        </cng-form-field>
+        <cng-alert status="critical">{{ "admin.offsite.passphraseWarning" | t }}</cng-alert>
+        <label cngChoice>
+          <input type="checkbox" cngCheckbox [checked]="stored()" (change)="stored.set(checked($event))" />
+          {{ "admin.offsite.stored" | t }}
+        </label>
+      }
+      @if (error(); as text) {
+        <cng-alert status="negative">{{ text }}</cng-alert>
+      }
+    </div>
+  }
+  <ng-container cngModalFooter>
+    @if (confirmRemove()) {
+      <button cngButton="ghost" type="button" [disabled]="busy()" (click)="confirmRemove.set(false)">
+        {{ "admin.offsite.keepIt" | t }}
+      </button>
+      <button cngButton="negative" type="button" [disabled]="busy()" (click)="remove()">
+        {{ "admin.offsite.removeTarget" | t }}
+      </button>
+    } @else {
+      @if (editing()) {
+        <button class="remove" cngButton="negative" type="button" [disabled]="busy()" (click)="confirmRemove.set(true)">
+          {{ "common.remove" | t }}
+        </button>
+      }
+      <button cngButton="ghost" type="button" [disabled]="busy()" (click)="open.set(false)">
+        {{ "common.cancel" | t }}
+      </button>
+      <button cngButton="primary" type="button" [disabled]="!canSave()" (click)="save()">
+        {{ "common.save" | t }}
+      </button>
+    }
+  </ng-container>
+</cng-modal>

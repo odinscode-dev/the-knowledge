@@ -1,0 +1,146 @@
+import type { documentEn } from "./document.en";
+
+export const documentDe: typeof documentEn = {
+  "document.status.approved": "Freigegeben",
+  "document.status.pending": "Wartet auf Freigabe",
+  "document.status.rejected": "Abgelehnt",
+  "document.status.expired": "Abgelaufen",
+  "document.status.notValid": "Nicht gültig",
+
+  "document.action.departments": "Abteilungen",
+  "document.action.validity": "Gültigkeit",
+  "document.action.original": "Originaldatei",
+
+  "document.fact.departments": "Abteilungen",
+  "document.fact.book": "Buch",
+  "source.page": "S. {page}",
+  "source.pages": "S. {from}–{to}",
+  "document.fact.author": "Autor",
+  "document.fact.rejected": "Abgelehnt",
+  "document.fact.created": "Angelegt",
+  "document.fact.updated": "Geändert",
+  "document.fact.validFrom": "Gültig ab",
+  "document.fact.validUntil": "Gültig bis",
+  "document.fact.invalidated": "Ungültig gesetzt",
+  "document.fact.version": "Version",
+  "document.fact.passages": "Passagen",
+  "document.fact.unlimited": "unbegrenzt",
+  "document.fact.none": "—",
+
+  "document.tab.text": "Text",
+  "document.tab.passages": "Passagen",
+  "document.tab.attachments": "Anhänge",
+  "document.tab.versions": "Versionen",
+  "document.tab.relations": "Beziehungen",
+  "document.tab.edit": "Bearbeiten",
+
+  "document.text.fromPassages":
+    "Für dieses Dokument ist kein Originaltext gespeichert; er ist aus den Passagen zusammengesetzt.",
+
+  "document.attachments.empty": "Keine Anhänge.",
+  "document.attachments.name": "Datei",
+  "document.attachments.type": "Typ",
+  "document.attachments.size": "Größe",
+  "document.attachments.by": "Angehängt von",
+  "document.attachments.at": "Angehängt am",
+  "document.attachments.add": "Anhängen",
+  "document.attachments.choose": "Datei wählen",
+  "document.attachments.drop": "oder hierher ziehen",
+  "document.attachments.fileLabel": "Datei zum Anhängen",
+  "document.attachments.removeFile": "{name} entfernen",
+  "document.attachments.deleteTitle": "Anhang löschen?",
+  "document.attachments.deleteMessage":
+    "„{name}“ wird endgültig gelöscht. Das lässt sich nicht rückgängig machen.",
+  "document.attachments.added": "Datei angehängt",
+  "document.attachments.deleted": "Anhang gelöscht",
+
+  "document.versions.empty": "Dieses Dokument wurde noch nie geändert.",
+  "document.versions.number": "Version",
+  "document.versions.title": "Titel",
+  "document.versions.by": "Geändert von",
+  "document.versions.at": "Ersetzt am",
+  "document.versions.passages": "Passagen",
+  "document.versions.current": "{number} (aktuell)",
+  "document.versions.view": "Ansehen",
+  "document.versions.restore": "Wiederherstellen",
+  "document.versions.delete": "Löschen",
+  "document.versions.viewTitle": "Version {number}: {title}",
+  "document.versions.approximate":
+    "Aus den Passagen dieser Version zusammengesetzt; wo sie sich überlappten, wiederholt sich Text.",
+  "document.versions.restoreTitle": "Version {number} wiederherstellen?",
+  "document.versions.restoreMessage":
+    "Der aktuelle Stand wird als neue Version archiviert, danach gilt der Stand von Version {number}.",
+  "document.versions.deleteTitle": "Version {number} löschen?",
+  "document.versions.deleteMessage":
+    "Die archivierte Version {number} wird endgültig gelöscht. Das lässt sich nicht rückgängig machen.",
+  "document.versions.restored": "Version wiederhergestellt",
+  "document.versions.deleted": "Version gelöscht",
+
+  "document.relations.own": "Aussagen dieses Dokuments",
+  "document.relations.incoming": "Aussagen anderer Dokumente",
+  "document.relations.from": "Von",
+  "document.relations.type": "Beziehung",
+  "document.relations.to": "Zu",
+  "document.relations.source": "Dokument",
+  "document.relations.self": "dieses Dokument",
+  "document.relations.ownEmpty": "Dieses Dokument sagt keine Beziehungen aus.",
+  "document.relations.incomingEmpty": "Kein anderes Dokument sagt eine Beziehung zu diesem aus.",
+  "document.relations.disabled":
+    "Für dieses Dokument wurden keine Entitäten und Beziehungen erfasst.",
+  "document.relations.failed": "Das Erfassen der Beziehungen ist fehlgeschlagen: {detail}",
+
+  "document.delete.title": "Dokument in den Papierkorb legen?",
+  "document.delete.message":
+    "„{title}“ wird für alle unsichtbar und im Papierkorb aufbewahrt. Dort lässt es sich wiederherstellen, bis es endgültig entfernt wird.",
+  "document.delete.confirm": "In den Papierkorb",
+  "document.delete.done": "Dokument in den Papierkorb gelegt",
+
+  "document.edit.title": "Titel",
+  "document.edit.passage": "Passage {number}",
+  "document.edit.insert": "Passage darunter einfügen",
+  "document.edit.remove": "Passage {number} entfernen",
+  "document.edit.text": "Text",
+  "document.edit.hintPassages":
+    "Jede Passage wird für sich gefunden. Ihre Grenzen bleiben, wie sie sind, solange sie hier nicht geändert werden.",
+  "document.edit.hintText":
+    "Die Passagen dieses Dokuments ergeben seinen Text nicht lückenlos, deshalb wird der Text beim Speichern neu in Passagen geteilt.",
+  "document.edit.emptyTitle": "Der Titel darf nicht leer sein.",
+  "document.edit.emptyPassage": "Passage {number} ist leer.",
+  "document.edit.saved": "Gespeichert",
+
+  "document.validity.title": "Gültigkeit",
+  "document.validity.state.valid": "Das Dokument gilt, ohne Ablaufdatum.",
+  "document.validity.state.validUntil": "Das Dokument gilt bis {date}.",
+  "document.validity.state.expired":
+    "Das Dokument ist am {date} abgelaufen. Nur Admins und Supervisor finden es noch in der Suche.",
+  "document.validity.state.invalid":
+    "Das Dokument wurde von Hand ungültig gesetzt. Die Suche liefert es nicht.",
+  "document.validity.invalidatedOn": "Ungültig gesetzt am {date} von {name}.",
+  "document.validity.invalidatedOnly": "Ungültig gesetzt am {date}.",
+  "document.validity.invalidatedReason": "Grund: {reason}",
+  "document.validity.from": "Gilt ab",
+  "document.validity.fromHint": "Leer lassen: gilt sofort.",
+  "document.validity.until": "Gilt bis (einschließlich)",
+  "document.validity.untilHint": "Leer lassen: läuft nie ab.",
+  "document.validity.pastHint": "Ein Tag in der Vergangenheit lässt das Dokument sofort ablaufen.",
+  "document.validity.inverted": "Das Ende darf nicht vor dem Beginn liegen.",
+  "document.validity.notADay": "Gib ein gültiges Datum ein.",
+  "document.validity.reason": "Begründung (optional)",
+  "document.validity.reasonHint": "Kommt mit dem alten und dem neuen Wert ins Audit-Log.",
+  "document.validity.invalidate": "Ungültig setzen …",
+  "document.validity.reinstate": "Wieder gültig setzen …",
+  "document.validity.back": "Zurück",
+  "document.validity.saved": "Gültigkeit geändert",
+  "document.validity.invalidate.title": "Dokument ungültig setzen",
+  "document.validity.invalidate.message":
+    "„{title}“ wird von der Suche nicht mehr gefunden und als ungültig angezeigt. Es wird nichts gelöscht; du kannst es jederzeit wieder gültig setzen.",
+  "document.validity.invalidate.confirm": "Ungültig setzen",
+  "document.validity.invalidate.done": "Ungültig gesetzt",
+  "document.validity.reinstate.title": "Dokument wieder gültig setzen",
+  "document.validity.reinstate.message":
+    "„{title}“ gilt wieder und wird von der Suche gefunden, soweit seine Daten es zulassen.",
+  "document.validity.reinstate.confirm": "Wieder gültig setzen",
+  "document.validity.reinstate.done": "Wieder gültig",
+
+  "document.back": "Zurück zur Suche",
+};

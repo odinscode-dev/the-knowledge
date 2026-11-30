@@ -1,0 +1,64 @@
+@if (error(); as text) {
+  <cng-alert status="negative">{{ text }}</cng-alert>
+}
+@if (detail().graph_status === "failed") {
+  <cng-alert status="negative">
+    {{ "document.relations.failed" | t: { detail: detail().graph_status_detail ?? "" } }}
+  </cng-alert>
+}
+@if (detail().graph_status === "disabled" && own().length === 0) {
+  <p class="note">{{ "document.relations.disabled" | t }}</p>
+}
+
+<ng-template #end let-e>
+  @if (isSelf(e)) {
+    <span class="muted">{{ "document.relations.self" | t }}</span>
+  } @else if (link(e); as target) {
+    <a [routerLink]="['/documents', target]">{{ e.name }}</a>
+  } @else {
+    {{ e.name }}
+  }
+</ng-template>
+
+<h2 class="section-title">{{ "document.relations.own" | t }}</h2>
+<cng-data-grid
+  class="tab-grid"
+  [label]="'document.relations.own' | t"
+  [columns]="ownColumns()"
+  [rows]="own()"
+  [rowId]="rowId"
+  [locale]="i18n.locale()"
+  [loading]="loading()"
+  [loadingText]="'common.loading' | t"
+  [emptyText]="'document.relations.ownEmpty' | t"
+>
+  <ng-template cngDataGridCell="from" [cngDataGridCellOf]="own()" let-row>
+    <ng-container [ngTemplateOutlet]="end" [ngTemplateOutletContext]="{ $implicit: row.from }" />
+  </ng-template>
+  <ng-template cngDataGridCell="to" [cngDataGridCellOf]="own()" let-row>
+    <ng-container [ngTemplateOutlet]="end" [ngTemplateOutletContext]="{ $implicit: row.to }" />
+  </ng-template>
+</cng-data-grid>
+
+<h2 class="section-title">{{ "document.relations.incoming" | t }}</h2>
+<cng-data-grid
+  class="tab-grid"
+  [label]="'document.relations.incoming' | t"
+  [columns]="incomingColumns()"
+  [rows]="incoming()"
+  [rowId]="rowId"
+  [locale]="i18n.locale()"
+  [loading]="loading()"
+  [loadingText]="'common.loading' | t"
+  [emptyText]="'document.relations.incomingEmpty' | t"
+>
+  <ng-template cngDataGridCell="source" [cngDataGridCellOf]="incoming()" let-row>
+    <a [routerLink]="['/documents', row.document_id]">{{ row.document_title }}</a>
+  </ng-template>
+  <ng-template cngDataGridCell="from" [cngDataGridCellOf]="incoming()" let-row>
+    <ng-container [ngTemplateOutlet]="end" [ngTemplateOutletContext]="{ $implicit: row.from }" />
+  </ng-template>
+  <ng-template cngDataGridCell="to" [cngDataGridCellOf]="incoming()" let-row>
+    <ng-container [ngTemplateOutlet]="end" [ngTemplateOutletContext]="{ $implicit: row.to }" />
+  </ng-template>
+</cng-data-grid>

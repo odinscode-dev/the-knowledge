@@ -1,0 +1,56 @@
+@if (error(); as text) {
+  <cng-alert status="negative">{{ text }}</cng-alert>
+}
+@if (canEdit()) {
+  <div class="upload">
+    <cng-file-upload
+      [label]="'document.attachments.fileLabel' | t"
+      [maxSize]="maxSize"
+      [files]="files()"
+      (filesChange)="files.set($event)"
+      [disabled]="uploading()"
+      [locale]="i18n.locale()"
+      [chooseText]="'document.attachments.choose' | t"
+      [dropText]="'document.attachments.drop' | t"
+    />
+    <button
+      cngButton="primary"
+      type="button"
+      [disabled]="files().length === 0 || uploading()"
+      (click)="upload()"
+    >
+      {{ "document.attachments.add" | t }}
+    </button>
+  </div>
+}
+<cng-data-grid
+  class="tab-grid"
+  [label]="'document.tab.attachments' | t"
+  [columns]="columns()"
+  [rows]="attachments()"
+  [rowId]="rowId"
+  [locale]="i18n.locale()"
+  [emptyText]="'document.attachments.empty' | t"
+  [loadingText]="'common.loading' | t"
+  [loading]="loading()"
+>
+  <ng-template cngDataGridCell="name" [cngDataGridCellOf]="attachments()" let-row>
+    <a [href]="url(row.document_id, row.id)" target="_blank" rel="noopener noreferrer">{{
+      row.filename || ("knowledge.viewer.unnamedFile" | t)
+    }}</a>
+  </ng-template>
+  <ng-template cngDataGridCell="size" [cngDataGridCellOf]="attachments()" let-row>{{ size(row.size_bytes) }}</ng-template>
+  <ng-template cngDataGridCell="at" [cngDataGridCellOf]="attachments()" let-row>{{ i18n.dateTime(row.created_at) }}</ng-template>
+  <ng-template cngDataGridCell="delete" [cngDataGridCellOf]="attachments()" let-row>
+    <button cngButton="ghost" type="button" (click)="ask(row)">{{ "common.delete" | t }}</button>
+  </ng-template>
+</cng-data-grid>
+
+<app-confirm-dialog
+  [(open)]="confirmOpen"
+  [heading]="'document.attachments.deleteTitle' | t"
+  [message]="deleteMessage()"
+  [confirmText]="'common.delete' | t"
+  danger
+  [action]="remove"
+/>

@@ -1,0 +1,40 @@
+.page {
+  display: grid;
+  place-items: center;
+  min-block-size: 100dvh;
+  padding: var(--cng-space-5);
+  box-sizing: border-box;
+  background: var(--cng-bg) url("/knowledge-background.jpg") center / cover no-repeat;
+  color: var(--cng-text);
+}
+
+.card {
+  display: grid;
+  gap: var(--cng-space-4);
+  inline-size: min(100%, 24rem);
+  padding: var(--cng-space-6);
+  box-sizing: border-box;
+  background: var(--cng-layer-1);
+  border: 1px solid var(--cng-border-subtle);
+  border-radius: var(--cng-radius-surface);
+}
+
+.head {
+  display: grid;
+  justify-items: center;
+  gap: var(--cng-space-3);
+  margin-block-end: var(--cng-space-2);
+}
+
+.logo {
+  display: block;
+  inline-size: 80px;
+  block-size: 80px;
+}
+
+h1 {
+  margin: 0;
+  font-size: var(--cng-fs-h1);
+  font-weight: 700;
+  letter-spacing: var(--cng-tracking-heading);
+}

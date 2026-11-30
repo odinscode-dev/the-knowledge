@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend (vet, tests, RLS suite)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+
+      # OCR and PDF rasterizing tools used by the extraction and scan-import tests.
+      - name: Install Tesseract and Poppler
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-deu tesseract-ocr-eng poppler-utils
+
+      - name: go vet
+        working-directory: backend
+        run: go vet ./...
+
+      - name: gofmt
+        working-directory: backend
+        run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
+
+      # KS_RLS_REQUIRED=1: if the throwaway databases cannot be set up (Docker,
+      # a broken migration), the permission suite fails instead of skipping.
+      - name: go test
+        working-directory: backend
+        env:
+          KS_RLS_REQUIRED: "1"
+        run: go test -count=1 ./...
+
+  frontend:
+    name: Front end (lint, types, tests, build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: frontend/package.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - run: pnpm typecheck
+      - run: pnpm test
+      # The build compiles the templates, which typecheck does not look at.
+      - run: pnpm build

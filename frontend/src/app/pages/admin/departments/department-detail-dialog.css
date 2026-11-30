@@ -1,0 +1,45 @@
+.desc,
+.note {
+  color: var(--cng-text-secondary);
+}
+
+h3 {
+  margin: var(--cng-space-4) 0 var(--cng-space-3);
+  font-size: var(--cng-fs-small);
+  color: var(--cng-text-secondary);
+}
+
+.chips,
+.orphans {
+  list-style: none;
+  margin: 0 0 var(--cng-space-4);
+  padding: 0;
+  display: grid;
+  gap: var(--cng-space-2);
+}
+
+.chips li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.orphans li {
+  display: grid;
+  gap: var(--cng-space-2);
+  padding-block: var(--cng-space-3);
+  border-block-end: 1px solid var(--cng-border-subtle);
+}
+
+.title {
+  font-weight: 600;
+}
+
+.add {
+  display: flex;
+  gap: var(--cng-space-3);
+}
+
+.add select {
+  flex: 1;
+}

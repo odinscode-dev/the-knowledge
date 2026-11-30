@@ -1,0 +1,24 @@
+<cng-page [heading]="'nav.dashboard' | t">
+  <div cngPageFilters class="period">
+    <cng-form-field [label]="'admin.dashboard.timeRange' | t">
+      <select cngSelect (change)="pick($event)">
+        @for (d of periods; track d) {
+          <option [value]="d" [selected]="days() === d">{{ periodLabel(d) }}</option>
+        }
+      </select>
+    </cng-form-field>
+    <span class="note">{{ "admin.dashboard.periodNote" | t }}</span>
+  </div>
+
+  <div class="grid">
+    <app-storage-panel />
+    <app-search-stats-panel [days]="days()" />
+    <app-latency-panel class="full" />
+    <app-backups-panel class="full" [canConfigure]="canConfigure()" />
+    @if (canConfigure()) {
+      <app-notifications-panel class="full" />
+    }
+    <app-activity-panel class="full" [days]="days()" />
+    <app-audit-log-panel class="full" />
+  </div>
+</cng-page>

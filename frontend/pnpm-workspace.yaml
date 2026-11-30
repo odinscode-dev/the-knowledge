@@ -1,0 +1,8 @@
+allowBuilds:
+  esbuild: true
+onlyBuiltDependencies:
+  - esbuild
+# Our own packages are used right after we publish them, so they are exempt from
+# the minimum release age.
+minimumReleaseAgeExclude:
+  - "@odinscode/*"

@@ -1,0 +1,20 @@
+[Unit]
+Description=The Knowledge (TK) — restore drill: restore the newest backup into a scratch database and check it
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/knowledge
+# Replace with the actual local user this was installed as (in the docker
+# group), the same as in tk.service.
+User=deploy
+Group=docker
+# The drill needs space and time (a scratch copy of the database): lowest priority,
+# so it never competes with the running system.
+Nice=19
+IOSchedulingClass=idle
+# Reads KS_BACKUP_DIR and KS_BACKUP_KEY from .env, writes drill-status.json next to
+# the backup sets (the dashboard shows it). A failed drill makes this unit fail.
+ExecStart=/opt/knowledge/scripts/restore-drill.sh
+TimeoutStartSec=2h

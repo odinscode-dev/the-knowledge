@@ -1,0 +1,333 @@
+# Knowledge — full stack.
+#
+# The Supabase self-hosting stack is vendored under ./supabase (the official
+# docker/ tree) and pulled in via `include`. Analytics (Logflare) and Vector are
+# NOT part of it — the current upstream stack no longer ships them, and the one
+# analytics remnant (logs.sql) is removed in supabase/docker-compose.yml.
+#
+# On top, we add our own Go backend. The frontend runs via the Angular dev
+# server in dev (`pnpm --dir frontend start`) and is bundled into the delivery image later.
+#
+# Config comes from one root .env (copy .env.example). All Supabase services and
+# our backend read it. Supabase API gateway (Envoy) is on :8000, our backend on :8080.
+
+name: knowledge-server
+
+include:
+  - path: supabase/docker-compose.yml
+
+# One image serves the backend and the migrate step (same binary, `migrate`
+# argument), so both services share this build definition.
+x-backend-build: &backend-build
+  # Repo root, not ./backend: the frontend-build stage (backend/Dockerfile)
+  # needs frontend/ in the build context too, to embed it into the binary
+  # (internal/webui, go:embed).
+  context: .
+  dockerfile: backend/Dockerfile
+  # The commit being built, for GET /api/v1/version; tk-update and
+  # scripts/build-backend.sh set it, any other build says "unknown".
+  args:
+    KS_VERSION: ${KS_VERSION:-unknown}
+
+services:
+  # Brings the database schema up to date and sets the password of the
+  # restricted ks_app role, then exits. This is the
+  # only container that holds the database owner's password; the backend below
+  # logs in as ks_app, which cannot change the schema, create roles or read the
+  # auth schema. The backend waits for this to finish.
+  migrate:
+    build: *backend-build
+    image: knowledge-server-backend:latest
+    container_name: knowledge-migrate
+    command: ["migrate"]
+    restart: "no"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      KS_DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD}@${POSTGRES_HOST}:${POSTGRES_PORT}/${POSTGRES_DB}?sslmode=disable
+      KS_APP_DB_PASSWORD: ${KS_APP_DB_PASSWORD:?KS_APP_DB_PASSWORD is not set in .env — add a line KS_APP_DB_PASSWORD=<openssl rand -hex 24>}
+      # The graph database's restricted login (ks_graph) is set up with its
+      # owner connection; the backend never gets the owner's password.
+      KS_GRAPH_OWNER_DATABASE_URL: postgres://${GRAPH_DB_USER:-graph}:${GRAPH_DB_PASSWORD}@graph-db:5432/${GRAPH_DB_NAME:-knowledge_graph}?sslmode=disable
+      KS_GRAPH_APP_PASSWORD: ${KS_GRAPH_APP_PASSWORD:?KS_GRAPH_APP_PASSWORD is not set in .env — add a line KS_GRAPH_APP_PASSWORD=<openssl rand -hex 24>}
+    depends_on:
+      db:
+        condition: service_healthy
+      # storage-api creates storage.buckets on its first start; 0002_document_files.sql
+      # needs it. Started is not enough on slow hardware.
+      storage:
+        condition: service_healthy
+      graph-db:
+        condition: service_healthy
+
+  backend:
+    build: *backend-build
+    image: knowledge-server-backend:latest
+    container_name: knowledge-backend
+    restart: unless-stopped
+    # Hardened runtime: the container writes only to its /tmp, holds no
+    # capabilities, cannot gain privileges, and is bounded in processes and memory,
+    # because it reads uploaded files with third-party parsers (office2pdf,
+    # tesseract, pdftoppm) and holds the database password and the JWT secret.
+    read_only: true
+    tmpfs:
+      - /tmp:size=512m,mode=1777
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 256
+    mem_limit: "${BACKEND_MEM_LIMIT:-1g}"
+    environment:
+      KS_ADDR: ":8080"
+      # Connect to the Supabase Postgres directly on the internal network, as the
+      # restricted ks_app role (migration 0034), not as the database owner.
+      KS_DATABASE_URL: postgres://ks_app:${KS_APP_DB_PASSWORD:?KS_APP_DB_PASSWORD is not set in .env}@${POSTGRES_HOST}:${POSTGRES_PORT}/${POSTGRES_DB}?sslmode=disable
+      # Supabase JWT secret: used to sign the short-lived per-request tokens whose
+      # claims enter the RLS context. Same secret the Supabase services use.
+      JWT_SECRET: ${JWT_SECRET}
+      # Embedding service (TEI, BGE-M3) on the internal network. Called
+      # synchronously during ingest to turn chunks into 1024-dim vectors.
+      KS_EMBED_URL: http://embeddings/embed
+      KS_EMBED_DIM: "1024"
+      # Supabase Auth (GoTrue) for the human web session login (email/password).
+      # Same JWT_SECRET, so the backend verifies sessions locally.
+      KS_GOTRUE_URL: http://auth:9999
+      # Session cookie: set to true behind HTTPS in production.
+      KS_COOKIE_SECURE: "${KS_COOKIE_SECURE:-false}"
+      # Trust the X-Forwarded-For entry the reverse proxy appends (login rate
+      # limit key). Correct while BACKEND_BIND keeps the port loopback-only.
+      KS_TRUST_PROXY: "${KS_TRUST_PROXY:-true}"
+      # Supabase Storage (storage-api), for a document's original file
+      # (internal/storage). Same JWT_SECRET, so the backend mints its own
+      # service_role token instead of holding SERVICE_ROLE_KEY.
+      KS_STORAGE_URL: http://storage:5000
+      # office2pdf (Apache-2.0), for the DOCX/XLSX/PPTX -> PDF preview
+      # (internal/convert). A static binary baked into this image by the
+      # Dockerfile at build time — no separate service, no network hop.
+      KS_OFFICE2PDF_BIN: /usr/local/bin/office2pdf
+      # GraphRAG (internal/graph): a SEPARATE Postgres instance running Apache
+      # AGE, not the Supabase-managed one (its Nix build can't take extensions).
+      # Derived data only — the graph is rebuildable from public.documents,
+      # never the source of truth.
+      KS_GRAPH_DATABASE_URL: postgres://ks_graph:${KS_GRAPH_APP_PASSWORD:?KS_GRAPH_APP_PASSWORD is not set in .env}@graph-db:5432/${GRAPH_DB_NAME:-knowledge_graph}?sslmode=disable
+      # Bootstraps the very first admin account on a completely fresh
+      # deployment (internal/seed's Admin) — empty database, so no other path
+      # into public.profiles exists yet (every one of those requires an
+      # existing admin caller). No-op once any admin exists.
+      # Interface language of a fresh installation (en, de, es); also the language
+      # of the seeded welcome document. Empty = English.
+      KS_DEFAULT_LANGUAGE: "${KS_DEFAULT_LANGUAGE:-}"
+      # Search tuning from .env (see .env.example); empty keeps the defaults.
+      # They were documented there but never reached the server until then.
+      KS_SEARCH_CANDIDATE_POOL_MULTIPLIER: "${KS_SEARCH_CANDIDATE_POOL_MULTIPLIER:-}"
+      KS_SEARCH_CANDIDATE_POOL_MIN: "${KS_SEARCH_CANDIDATE_POOL_MIN:-}"
+      KS_SEARCH_VECTOR_MAX_DISTANCE: "${KS_SEARCH_VECTOR_MAX_DISTANCE:-}"
+      # Optional cross-encoder reranking, empty = off. With the reranker
+      # profile on: KS_RERANK_URL=http://reranker/rerank. No depends_on: the
+      # service may be absent, and search falls back to the RRF order without it.
+      KS_RERANK_URL: "${KS_RERANK_URL:-}"
+      KS_RERANK_TOP_N: "${KS_RERANK_TOP_N:-}"
+      KS_RERANK_TIMEOUT: "${KS_RERANK_TIMEOUT:-}"
+      KS_BOOTSTRAP_ADMIN_LOGIN: "${KS_BOOTSTRAP_ADMIN_LOGIN:-}"
+      KS_BOOTSTRAP_ADMIN_PASSWORD: "${KS_BOOTSTRAP_ADMIN_PASSWORD:-}"
+      # Where the backup container writes its sets (read-only here): the
+      # dashboard shows their state (internal/backup).
+      KS_BACKUP_DIR: /backups
+      KS_SECRETS_KEY: "${KS_SECRETS_KEY:-}"
+      # How long an agent's working-memory entry lives without a recall.
+      KS_MEMORY_TTL_DAYS: "${KS_MEMORY_TTL_DAYS:-}"
+      # Extra root certificates for requests sent with an agent's secret, e.g.
+      # services in the own network behind a private CA: a PEM file under ./certs.
+      KS_OUTBOUND_CA_FILE: "${KS_OUTBOUND_CA_FILE:-}"
+      KS_LOGIN_DOMAIN: "${KS_LOGIN_DOMAIN:-}"
+      # YouTrack, to notice when a ticket linked to documents is resolved.
+      KS_YOUTRACK_URL: "${KS_YOUTRACK_URL:-}"
+      KS_YOUTRACK_TOKEN: "${KS_YOUTRACK_TOKEN:-}"
+      # Mirror README and decision records of Forgejo repositories.
+      KS_FORGEJO_URL: "${KS_FORGEJO_URL:-}"
+      KS_FORGEJO_TOKEN: "${KS_FORGEJO_TOKEN:-}"
+      KS_GITDOCS_SECRET: "${KS_GITDOCS_SECRET:-}"
+      KS_GITDOCS_DEPARTMENT: "${KS_GITDOCS_DEPARTMENT:-}"
+      KS_GITDOCS_PATHS: "${KS_GITDOCS_PATHS:-}"
+      # Opens GET /api/v1/status for an uptime monitor. Empty: no such endpoint.
+      KS_MONITOR_TOKEN: "${KS_MONITOR_TOKEN:-}"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      db:
+        condition: service_healthy
+      embeddings:
+        condition: service_healthy
+      auth:
+        condition: service_started
+      storage:
+        condition: service_started
+      graph-db:
+        condition: service_healthy
+    ports:
+      # Loopback by default: the TLS reverse proxy on this machine is the only
+      # way in from the network. BACKEND_BIND=0.0.0.0 publishes plain HTTP.
+      - "${BACKEND_BIND:-127.0.0.1}:${BACKEND_PORT:-8080}:8080"
+    volumes:
+      - ${KS_BACKUP_DIR:-./backups}:/backups:ro
+      # Certificates (public parts only) for KS_OUTBOUND_CA_FILE.
+      - ./certs:/certs:ro
+
+  # Backups: once a day (KS_BACKUP_AT) a timestamped
+  # set is written to KS_BACKUP_DIR on the host — a dump of the main database, a
+  # dump of the graph database, the stored document files (with the extended
+  # attributes Supabase Storage keeps their content type in) and this
+  # deployment's .env. Each set is verified before it is published; old sets are
+  # thinned out (KS_BACKUP_KEEP_*). The dashboard's Backups tile reads the
+  # directory read-only through the backend.
+  #
+  # The backups contain the company's knowledge AND its secrets (.env): keep
+  # KS_BACKUP_DIR on an encrypted volume and copy it off this machine — a backup
+  # on the same disk does not survive the disk. See docs/OPERATIONS.md.
+  #
+  # Connects as supabase_admin (superuser) so pg_dump can read every schema,
+  # including the ones Supabase's own roles own.
+  backup:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile.backup
+    container_name: knowledge-backup
+    restart: unless-stopped
+    environment:
+      KS_BACKUP_DIR: /backups
+      KS_BACKUP_DATABASE_URL: postgres://supabase_admin:${POSTGRES_PASSWORD}@${POSTGRES_HOST}:${POSTGRES_PORT}/${POSTGRES_DB}?sslmode=disable
+      KS_BACKUP_GRAPH_DATABASE_URL: postgres://${GRAPH_DB_USER:-graph}:${GRAPH_DB_PASSWORD}@graph-db:5432/${GRAPH_DB_NAME:-knowledge_graph}?sslmode=disable
+      # The graph server is PostgreSQL 16; dump it with the matching client.
+      KS_BACKUP_GRAPH_PG_DUMP: /usr/libexec/postgresql16/pg_dump
+      KS_BACKUP_STORAGE_DIR: /storage
+      KS_BACKUP_ENV_FILE: /config/.env
+      KS_BACKUP_DBCONFIG_DIR: /db-config
+      KS_BACKUP_AT: "${KS_BACKUP_AT:-03:00}"
+      KS_BACKUP_KEEP_DAILY: "${KS_BACKUP_KEEP_DAILY:-7}"
+      KS_BACKUP_KEEP_WEEKLY: "${KS_BACKUP_KEEP_WEEKLY:-4}"
+      KS_BACKUP_KEEP_MONTHLY: "${KS_BACKUP_KEEP_MONTHLY:-6}"
+      # Opens the off-site target's credentials stored by the dashboard.
+      KS_SECRETS_KEY: "${KS_SECRETS_KEY:-}"
+      # Seals the .env and the key archive inside each set. Not stored in
+      # the sets in the clear: keep a copy outside this server.
+      KS_BACKUP_KEY: "${KS_BACKUP_KEY:?KS_BACKUP_KEY is not set: openssl rand -base64 32, put it in .env and keep a copy outside this server}"
+      # The daily time is in the container's local time zone (UTC unless set).
+      TZ: "${TZ:-UTC}"
+    volumes:
+      - ${KS_BACKUP_DIR:-./backups}:/backups
+      - ./supabase/volumes/storage:/storage:ro
+      - ./.env:/config/.env:ro
+      - db-config:/db-config:ro
+    depends_on:
+      db:
+        condition: service_healthy
+      graph-db:
+        condition: service_healthy
+
+  # BGE-M3 embedding service — Hugging Face Text Embeddings Inference (Apache-2.0),
+  # CPU build. Serves the /embed endpoint on internal port 80. The model is
+  # fetched on first start into the embeddings-data volume; for an air-gapped
+  # bundle, pre-populate that volume (or mount a local model dir) so no network
+  # is needed at runtime.
+  embeddings:
+    image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.9
+    container_name: knowledge-embeddings
+    restart: unless-stopped
+    command: ["--model-id", "${EMBED_MODEL:-BAAI/bge-m3}", "--auto-truncate"]
+    environment:
+      # TEI's own defaults are sized for dedicated, unconstrained hardware:
+      # --tokenization-workers defaults to the HOST's visible CPU count
+      # (cgroup `cpus:` quotas throttle CPU time but don't hide
+      # /proc/cpuinfo from the container) and --max-batch-tokens defaults to
+      # 16384 ("the largest possible until the model is compute bound", per
+      # its own --help). On the documented "Minimum" sizing profile
+      # those defaults caused a real OOM crash-loop in testing.
+      # These safer values are the new default for everyone, not an opt-in —
+      # tokenization parallelism is rarely the actual bottleneck (embedding
+      # computation is), so this costs little on generous hardware while
+      # avoiding a silent crash risk on constrained hardware by default.
+      # Override via .env for more throughput on hardware that can take it.
+      # Note: BGE-M3's real max input is 8192 tokens; TEI truncates
+      # (--auto-truncate) anything past --max-batch-tokens. 4096 stays well
+      # above KS_CHUNK_SIZE's default (1000 runes, well under 4096 tokens) and
+      # a typical search query, so this does not truncate normal use — but
+      # raise it (and KS_CHUNK_SIZE) together if you ever change chunking.
+      TOKENIZATION_WORKERS: ${EMBED_TOKENIZATION_WORKERS:-2}
+      MAX_BATCH_TOKENS: ${EMBED_MAX_BATCH_TOKENS:-4096}
+    # The backend seeds the Agent Guide and the welcome document through this service
+    # and gives up after a few seconds; loading BGE-M3 takes about a minute on a fast CPU
+    # and several on a weak one. Without this the seed lost the race on a fresh install
+    # and the instance came up without its guides. The backend waits for "healthy".
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 180
+      start_period: 20s
+    volumes:
+      - embeddings-data:/data
+
+  # Optional cross-encoder for search reranking: the same TEI CPU image as
+  # the embeddings service, serving BAAI/bge-reranker-v2-m3 on /rerank. Off unless
+  # the profile is enabled (COMPOSE_PROFILES=reranker or --profile reranker) AND the
+  # backend gets KS_RERANK_URL. No published port: only the backend on the internal
+  # network calls it. Same safe TEI sizing as the embeddings service, for the same
+  # reason (see there); its model downloads into its own volume on first start.
+  reranker:
+    image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.9
+    container_name: knowledge-reranker
+    profiles: ["reranker"]
+    restart: unless-stopped
+    command: ["--model-id", "${RERANK_MODEL:-BAAI/bge-reranker-v2-m3}", "--auto-truncate"]
+    environment:
+      TOKENIZATION_WORKERS: ${RERANK_TOKENIZATION_WORKERS:-2}
+      MAX_BATCH_TOKENS: ${RERANK_MAX_BATCH_TOKENS:-4096}
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 180
+      start_period: 20s
+    volumes:
+      - reranker-data:/data
+
+  # Apache AGE (Apache-2.0, ASF top-level project) — the GraphRAG graph store
+  # (internal/graph). A separate, dedicated Postgres instance, NOT the
+  # Supabase-managed one: Supabase's own Postgres image is built with Nix in a
+  # sandboxed pipeline that cannot simply take an extra extension, independent
+  # of which Postgres version AGE supports. Since this container has no
+  # replication or cross-instance relationship to the Supabase Postgres, its
+  # version does not need to match (17) — apache/age's release_PG16 image is
+  # the more battle-tested official release, vs. only a dev snapshot for PG17
+  # at the time this was wired up.
+  graph-db:
+    image: apache/age:release_PG16_1.6.0
+    container_name: knowledge-graph-db
+    restart: unless-stopped
+    # AGE is preloaded by the server because the backend's login (ks_graph)
+    # is no superuser and so cannot `LOAD 'age'` itself.
+    command: ["postgres", "-c", "shared_preload_libraries=age"]
+    environment:
+      POSTGRES_USER: ${GRAPH_DB_USER:-graph}
+      POSTGRES_PASSWORD: ${GRAPH_DB_PASSWORD}
+      POSTGRES_DB: ${GRAPH_DB_NAME:-knowledge_graph}
+    volumes:
+      - graph-db-data:/var/lib/postgresql/data
+      # Runs once, only against a freshly initialized (empty) data directory —
+      # standard postgres-image entrypoint behavior, not applied on restarts.
+      # Named 99-* on purpose: the image ships its own 00-create-extension-age.sql
+      # (CREATE EXTENSION without IF NOT EXISTS); ours must run after it, or the
+      # first start of a fresh install aborts on "extension already exists".
+      - ./graph-db/init.sql:/docker-entrypoint-initdb.d/99-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${GRAPH_DB_USER:-graph} -d ${GRAPH_DB_NAME:-knowledge_graph}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  embeddings-data:
+  reranker-data:
+  graph-db-data:

@@ -1,0 +1,112 @@
+<section>
+  <h2>{{ "curator.gaps.title" | t }}</h2>
+  @if (summary()) {
+    <p class="note">{{ summary() }}</p>
+  }
+  <p class="hint">{{ hint() }}</p>
+  @if (report(); as r) {
+    @if (r.candidate_next_cursor) {
+      <button cngButton="secondary" type="button" (click)="loadMore()">
+        {{ "curator.gaps.loadMore" | t }}
+      </button>
+    }
+  }
+  <div class="filters">
+    <label class="field">
+      <span class="field-label">{{ "curator.gaps.window" | t }}</span>
+      <select cngSelect (change)="pickWindow($event)">
+        @for (d of windows; track d) {
+          <option [value]="d" [selected]="days() === d">{{ windowLabel(d) }}</option>
+        }
+      </select>
+    </label>
+  </div>
+  @if (error(); as text) {
+    <cng-alert status="negative">{{ text }}</cng-alert>
+  }
+  <cng-data-grid
+    class="grid"
+    [label]="'curator.gaps.title' | t"
+    [columns]="candidateColumns()"
+    [rows]="report()?.candidates ?? []"
+    [rowId]="rowId"
+    [locale]="i18n.locale()"
+    [loading]="report() === null && error() === null"
+    [loadingText]="'common.loading' | t"
+    [emptyText]="'curator.gaps.empty' | t"
+  >
+    <ng-template cngDataGridCell="term" [cngDataGridCellOf]="report()?.candidates ?? []" let-row>
+      {{ row.term }}
+      @if (row.variants > 1) {
+        <span class="note">{{ "curator.gaps.variants" | t: { count: row.variants } }}</span>
+      }
+    </ng-template>
+    <ng-template cngDataGridCell="top" [cngDataGridCellOf]="report()?.candidates ?? []" let-row>
+      @if (row.top_document_id === "") {
+        —
+      } @else {
+        <a [routerLink]="['/documents', row.top_document_id]">{{ row.top_title || ("curator.hiddenDocument" | t) }}</a>
+      }
+    </ng-template>
+    <ng-template cngDataGridCell="actions" [cngDataGridCellOf]="report()?.candidates ?? []" let-row>
+      <button
+        cngButton="ghost"
+        type="button"
+        [attr.aria-label]="'curator.gaps.decide.actionNamed' | t: { name: row.term }"
+        (click)="decide(row)"
+      >
+        {{ "curator.gaps.decide.action" | t }}
+      </button>
+    </ng-template>
+  </cng-data-grid>
+
+  <h2>{{ "curator.gaps.decided.title" | t }}</h2>
+  <cng-data-grid
+    class="grid small"
+    [label]="'curator.gaps.decided.title' | t"
+    [columns]="decidedColumns()"
+    [rows]="report()?.decided ?? []"
+    [rowId]="rowId"
+    [locale]="i18n.locale()"
+    [emptyText]="'curator.gaps.decided.empty' | t"
+  >
+    <ng-template cngDataGridCell="term" [cngDataGridCellOf]="report()?.decided ?? []" let-row>
+      {{ row.term }}
+      @if (row.variants > 1) {
+        <span class="note">{{ "curator.gaps.variants" | t: { count: row.variants } }}</span>
+      }
+    </ng-template>
+    <ng-template cngDataGridCell="outcome" [cngDataGridCellOf]="report()?.decided ?? []" let-row>
+      @if (row.decision; as decision) {
+        <cng-badge [status]="outcomeBadge[decision.outcome]">{{ outcomeLabel(decision.outcome) }}</cng-badge>
+      }
+    </ng-template>
+    <ng-template cngDataGridCell="actions" [cngDataGridCellOf]="report()?.decided ?? []" let-row>
+      <button
+        cngButton="ghost"
+        type="button"
+        [attr.aria-label]="'curator.gaps.change.actionNamed' | t: { name: row.term }"
+        (click)="decide(row)"
+      >
+        {{ "curator.gaps.change.action" | t }}
+      </button>
+      <button
+        cngButton="ghost"
+        type="button"
+        [attr.aria-label]="'curator.gaps.undecide.actionNamed' | t: { name: row.term }"
+        (click)="askUndecide(row)"
+      >
+        {{ "curator.gaps.undecide.action" | t }}
+      </button>
+    </ng-template>
+  </cng-data-grid>
+</section>
+
+<app-gap-dialog [(open)]="decideOpen" [gap]="deciding()" (decided)="decided()" />
+<app-confirm-dialog
+  [(open)]="undecideOpen"
+  [heading]="'curator.gaps.undecide.title' | t"
+  [message]="undecideMessage()"
+  [confirmText]="'curator.gaps.undecide.action' | t"
+  [action]="undecide"
+/>

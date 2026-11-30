@@ -1,0 +1,127 @@
+import type { Message } from "./types";
+
+// Core texts: sign-in, navigation, menu, settings. One file per area and language;
+// en.ts merges the areas, and de/es are typed against the English side.
+// (a missing or extra key does not compile).
+export const coreEn = {
+  "login.title": "Log in",
+  "login.username": "Login",
+  "login.password": "Password",
+  "login.submit": "Log in",
+  "login.invalid": "Invalid login or password.",
+  "login.unreachable": "Could not reach the server. Please try again.",
+  "login.showPassword": "Show password",
+
+  "changePassword.title": "Change your password",
+  "changePassword.intro":
+    "An admin reset your password. Set your own before continuing — this is required once, right now.",
+  "changePassword.currentPassword": "Current password",
+  "changePassword.newPassword": "New password",
+  "changePassword.confirm": "Confirm new password",
+  "changePassword.minLength": "At least 8 characters.",
+  "changePassword.mismatch": "Does not match.",
+  "changePassword.errorTitle": "Could not change password",
+  "changePassword.logoutInstead": "Log out instead",
+  "changePassword.submit": "Set password",
+
+  "nav.group.knowledge": "Knowledge",
+  "nav.group.admin": "Administration",
+  "nav.knowledge": "Search",
+  "nav.dashboard": "Dashboard",
+  "nav.users": "Users",
+  "nav.groups": "Groups",
+  "nav.departments": "Departments",
+  "nav.secrets": "My secrets",
+  "nav.imports": "Scan import",
+  "handbook.open": "Handbook",
+  "handbook.title": "Handbook",
+  "handbook.contents": "Contents",
+  "handbook.search": "Search the handbook",
+  "handbook.searchPlaceholder": "Search …",
+  "handbook.clear": "Clear search",
+  "handbook.nothing": "Nothing found",
+  "handbook.results": "{count} matches",
+  "nav.tasks": "Tasks",
+  "nav.tokens": "My tokens",
+
+  "common.cancel": "Cancel",
+  "common.save": "Save",
+  "common.create": "Create",
+  "common.delete": "Delete",
+  "common.done": "Done",
+  "common.edit": "Edit",
+  "common.actions": "Actions",
+  "common.actionsNamed": "Actions: {name}",
+  "common.loading": "Loading…",
+  "common.add": "Add",
+  "common.remove": "Remove",
+  "common.editNamed": "Edit {name}",
+  "common.deleteNamed": "Delete {name}",
+  "common.removeNamed": "Remove {name}",
+  "common.copy": "Copy",
+  "common.copied": "Copied",
+
+  "menu.settings": "Settings",
+  "menu.language": "Language",
+  "menu.logout": "Log out",
+  "menu.logout.title": "Log out?",
+  "menu.logout.message": "This session will be signed out.",
+  "menu.account": "Account menu: {name}",
+
+  "shell.panel.label": "Details",
+  "globalSearch.trigger": "Search…",
+  "globalSearch.shortcut": "Ctrl K",
+  "globalSearch.title": "Search",
+  "globalSearch.hint":
+    "Type at least three characters. Arrow keys pick a document, Enter opens it.",
+  "globalSearch.showAll": "Show all results for “{query}”",
+  "header.status.pending": "Awaiting approval",
+  "header.status.rejected": "Rejected",
+  "header.status.expiring": "Expires within {days} days",
+  "header.status.lapsed": "No longer valid",
+  "header.status.label": "Documents needing attention",
+  "routing.notAllowed": "You may not open that page.",
+
+  "language.title": "Language",
+  "language.default": "Default ({language})",
+  "language.hint":
+    "Applies to the interface for you only. “Default” follows the installation's setting.",
+  "language.saveFailed": "Could not save the language.",
+
+  "settings.title": "Settings",
+  "settings.companyName": "Company name",
+  "settings.companyName.hint":
+    "Shown in the app header instead of “knowledge”. Leave empty to use the default.",
+  "settings.approval": "Require approval before a document becomes visible",
+  "settings.approval.hint":
+    "When on, a new document stays a draft — visible only to its author and to admins/supervisors — until an admin or supervisor approves it.",
+  "settings.defaultLanguage": "Default language",
+  "settings.defaultLanguage.hint": "Used for everyone who has not chosen their own language.",
+
+  "nav.trash": "Trash",
+  "trash.title": "Trash",
+  "trash.hint":
+    "A deleted document is hidden from everyone and waits here until it is removed for good. Until then it can be restored.",
+  "trash.empty": "The trash is empty.",
+  "trash.col.title": "Document",
+  "trash.col.deletedBy": "Deleted by",
+  "trash.col.deletedAt": "Deleted on",
+  "trash.col.purgeAfter": "Removed for good on",
+  "trash.restore": "Restore",
+  "trash.restoreNamed": "Restore {name}",
+  "trash.restored": "Document restored",
+  "trash.purge": "Delete permanently",
+  "trash.purgeNamed": "Delete {name} permanently",
+  "trash.purge.title": "Delete permanently?",
+  "trash.purge.message":
+    "“{title}” is removed for good with all its passages, versions, attachments and relations. This cannot be undone.",
+  "trash.purged": "Document removed for good",
+  "settings.trashRetention": "Days in the trash",
+  "settings.trashRetention.hint":
+    "How long a deleted document can be restored before it is removed for good. 0 removes it at once.",
+  "nav.curator": "Curator",
+  "settings.curator": "Curator checks the corpus",
+  "settings.curator.hint":
+    "Reports documents without a department, relations or search passages, expired ones, drafts nobody decides on, and badly cut ones. It never changes a document. Switched off, it does not run and its page is gone.",
+  "settings.curatorInterval": "Curator runs every … hours",
+} satisfies Record<string, Message>;

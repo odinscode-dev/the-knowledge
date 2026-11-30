@@ -1,0 +1,48 @@
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Go
+/backend/tmp/
+/backend/bin/
+*.exe
+*.test
+*.out
+
+# Node / frontend
+node_modules/
+/frontend/dist/
+/frontend/.angular/
+*.tsbuildinfo
+
+# Editor / OS
+.directory
+.DS_Store
+.idea/
+.vscode/
+*~
+
+# Supabase runtime data (vendored stack)
+/supabase/volumes/db/data/
+/supabase/volumes/storage/
+/supabase/volumes/snippets/
+
+# Air-gapped install bundle output (scripts/bundle.sh) — images + embedding
+# model, several GB, never meant to be committed.
+/dist/
+
+# Backups (may contain data and secrets)
+/backups/
+
+# Root certificate exported by scripts/install.sh (public part of the local CA only)
+/certs/
+backend/censor/runs/
+/.claude/
+
+# Instance-specific evaluation data (real questions and document ids)
+/backend/censor/goldset-*.yaml
+!/backend/censor/goldset.example.yaml
+/backend/censor/runs/
+/AGENTS.md
+/backend/ks-backup

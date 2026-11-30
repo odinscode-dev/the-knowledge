@@ -1,0 +1,49 @@
+<cng-shell
+  [preferences]="shell.value()"
+  (preferencesChange)="shell.change($event)"
+  [skipLabel]="'app.skip' | t"
+  [mainLayout]="fill() ? 'fill' : 'scroll'"
+>
+  <cng-shell-header [menuLabels]="menuLabels()">
+    <a cngShellBrand class="brand" routerLink="/">{{ company() }}</a>
+    <input
+      #searchField
+      cngShellSearch
+      cngInput
+      type="search"
+      name="global-search"
+      autocomplete="off"
+      [attr.aria-label]="'knowledge.search.aria' | t"
+      [placeholder]="'globalSearch.trigger' | t"
+      (keydown.enter)="search($event)"
+    />
+    <app-header-status cngShellActions />
+    <button cngShellActions cngButton="ghost" iconOnly type="button" [attr.aria-label]="'handbook.open' | t" [attr.title]="'handbook.open' | t" (click)="handbookOpen.set(true)">
+      <cng-icon [icon]="iconHelp" />
+    </button>
+    <cng-shell-user cngShellUser [name]="session.name()" [menu]="userMenu" />
+  </cng-shell-header>
+  <cng-shell-nav
+    [groups]="groups()"
+    [footerGroups]="footer()"
+    [label]="'menu.label' | t"
+    [closeLabel]="'menu.close' | t"
+  />
+  <router-outlet />
+</cng-shell>
+
+<ng-template #userMenu>
+  <cng-menu [attr.aria-label]="'user.menu' | t">
+    <button cngMenuItem (triggered)="languageOpen.set(true)">{{ "menu.language" | t }}</button>
+    <button cngMenuItem (triggered)="displayOpen.set(true)">{{ "display.menu" | t }}</button>
+    @if (session.isAdmin()) {
+      <button cngMenuItem (triggered)="settingsOpen.set(true)">{{ "menu.settings" | t }}</button>
+    }
+    <button cngMenuItem (triggered)="logout()">{{ "menu.logout" | t }}</button>
+  </cng-menu>
+</ng-template>
+
+<app-display-dialog [(open)]="displayOpen" />
+<app-language-dialog [(open)]="languageOpen" />
+<app-settings-dialog [(open)]="settingsOpen" />
+<app-handbook [(open)]="handbookOpen" />

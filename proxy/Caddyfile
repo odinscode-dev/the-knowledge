@@ -1,0 +1,56 @@
+# TLS front for The Knowledge. One upstream: the Go backend, which serves the web
+# interface, the REST API and /mcp. Certificates come from a local CA that Caddy
+# creates on first start and keeps in the proxy-data volume (internal issuer,
+# no Let's Encrypt, no internet needed). The CA's public root is served at
+# /ca.crt so other machines and agents can trust it; scripts/trust-ca.sh installs
+# it on this machine.
+{
+	admin off
+	local_certs
+	# The container cannot add the root to any trust store; scripts/trust-ca.sh does that on the host.
+	skip_install_trust
+	# Plain HTTP is handled by the :80 block below (it must keep a non-default HTTPS port in the redirect).
+	auto_https disable_redirects
+	pki {
+		ca local {
+			name "The Knowledge Local CA"
+			root_cn "The Knowledge Local Root CA"
+			intermediate_cn "The Knowledge Local Intermediate CA"
+		}
+	}
+}
+
+# KS_HOSTNAMES: every name or address the instance is reached by, comma separated.
+{$KS_HOSTNAMES} {
+	tls internal
+	encode zstd gzip
+
+	# The CA's public root certificate only (the fixed rewrite keeps the private key out of reach).
+	handle /ca.crt {
+		rewrite * /root.crt
+		root * /data/caddy/pki/authorities/local
+		header Content-Type application/x-x509-ca-cert
+		header Content-Disposition `attachment; filename="knowledge-root-ca.crt"`
+		file_server
+	}
+
+	handle {
+		# flush_interval -1: MCP streams its answers (SSE); nothing may buffer them.
+		reverse_proxy backend:8080 {
+			flush_interval -1
+		}
+	}
+}
+
+:80 {
+	handle /ca.crt {
+		rewrite * /root.crt
+		root * /data/caddy/pki/authorities/local
+		header Content-Type application/x-x509-ca-cert
+		header Content-Disposition `attachment; filename="knowledge-root-ca.crt"`
+		file_server
+	}
+	handle {
+		redir https://{host}{$KS_HTTPS_SUFFIX}{uri} 308
+	}
+}

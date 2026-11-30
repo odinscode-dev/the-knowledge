@@ -1,0 +1,11 @@
+[Unit]
+Description=The Knowledge (TK) — weekly restore drill
+
+[Timer]
+# Sunday night, after the daily backup; Persistent runs a missed drill at the next boot.
+OnCalendar=Sun 04:30
+RandomizedDelaySec=30min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

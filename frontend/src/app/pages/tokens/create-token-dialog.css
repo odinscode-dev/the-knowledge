@@ -1,0 +1,26 @@
+.form {
+  display: grid;
+  gap: var(--cng-space-4);
+}
+
+.secret {
+  display: block;
+  padding: var(--cng-space-3);
+  font-family: var(--cng-font-mono);
+  overflow-wrap: anywhere;
+  user-select: all;
+  background: var(--cng-layer-2, var(--cng-layer-1));
+  border: 1px solid var(--cng-border-subtle);
+  border-radius: var(--cng-radius-control, 2px);
+}
+
+.trusted {
+  display: grid;
+  gap: var(--cng-space-1);
+}
+
+.hint {
+  margin: 0;
+  font-size: var(--cng-fs-small);
+  color: var(--cng-text-secondary);
+}

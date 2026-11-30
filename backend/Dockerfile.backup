@@ -1,0 +1,26 @@
+# The backup container: the ks-backup program plus
+# the PostgreSQL client tools it drives (pg_dump, pg_restore). The tools come
+# from the official postgres image (PostgreSQL License) — version 17 so it can
+# dump the Supabase Postgres 17 and, being newer, the Apache AGE Postgres 16.
+#
+# Build context is the REPO ROOT, like backend/Dockerfile.
+FROM golang:1.26-alpine AS build
+WORKDIR /src
+COPY backend/go.mod backend/go.sum ./
+RUN go mod download
+COPY backend/ .
+RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -o /out/ks-backup ./cmd/ks-backup
+
+# Runs as root on purpose: the stored files belong to root and carry extended
+# attributes (user.supabase.*) that only their owner may read. The container
+# mounts them read-only and only ever writes to /backups.
+# The graph database runs PostgreSQL 16 (Apache AGE), and a pg_dump 17 archive starts
+# with settings (transaction_timeout) that a 16 server rejects on restore — so the
+# graph is dumped with the matching 16 client, installed next to the 17 one.
+FROM postgres:17-alpine
+# rclone (MIT) copies finished backups to the admin's S3/SFTP target,
+# encrypted client-side.
+RUN apk add --no-cache postgresql16-client rclone
+COPY --from=build /out/ks-backup /usr/local/bin/ks-backup
+ENTRYPOINT ["ks-backup"]
+CMD ["daemon"]

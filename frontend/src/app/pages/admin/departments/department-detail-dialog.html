@@ -1,0 +1,85 @@
+<cng-modal [(open)]="open" [heading]="heading()" size="medium" [closeLabel]="'common.done' | t">
+  @if (department(); as d) {
+    @if (d.description !== "") {
+      <p class="desc">{{ d.description }}</p>
+    }
+    @if (error(); as text) {
+      <cng-alert status="negative">{{ text }}</cng-alert>
+    }
+    @if (isOrphan()) {
+      <p>{{ "admin.departments.orphan.intro" | t }}</p>
+      @if (orphans().length === 0) {
+        <p class="note">{{ "admin.departments.orphan.none" | t }}</p>
+      }
+      <ul class="orphans">
+        @for (doc of orphans(); track doc.document_id) {
+          <li>
+            <div class="title">{{ doc.title }}</div>
+            @if (doc.created_by_name !== "") {
+              <div class="note">{{ "admin.departments.orphan.by" | t: { name: doc.created_by_name } }}</div>
+            }
+            @if (canManageAccess()) {
+              <select
+                cngSelect
+                [attr.aria-label]="'admin.departments.orphan.assignAria' | t: { title: doc.title }"
+                (change)="reassign(doc.document_id, $event)"
+              >
+                <option value="">{{ "admin.departments.orphan.assignPlaceholder" | t }}</option>
+                @if (publicId(); as id) {
+                  <option [value]="id">{{ "admin.departments.orphan.makePublic" | t }}</option>
+                }
+                @for (target of targets(); track target.id) {
+                  <option [value]="target.id">{{ target.name }}</option>
+                }
+              </select>
+            }
+          </li>
+        }
+      </ul>
+    } @else if (isPublic()) {
+      <p class="note">{{ "admin.departments.publicNote" | t }}</p>
+    } @else {
+      <h3>{{ "admin.departments.accessLabel" | t }}</h3>
+      @if (attached().length === 0) {
+        <p class="note">{{ "admin.departments.noAccess" | t }}</p>
+      }
+      <ul class="chips">
+        @for (g of attached(); track g.id) {
+          <li>
+            <span>{{ g.name }}</span>
+            @if (canManageAccess()) {
+              <button
+                cngButton="ghost"
+                type="button"
+                [attr.aria-label]="'admin.departments.removeGroup' | t: { name: g.name }"
+                (click)="remove(g.id)"
+              >
+                ×
+              </button>
+            }
+          </li>
+        }
+      </ul>
+      @if (canManageAccess()) {
+        <div class="add">
+          <select
+            cngSelect
+            [attr.aria-label]="'admin.departments.groupSelectAria' | t"
+            (change)="pick($event)"
+          >
+            <option value="" [selected]="toAdd() === ''">{{ "admin.departments.addGroupPlaceholder" | t }}</option>
+            @for (g of addable(); track g.id) {
+              <option [value]="g.id" [selected]="toAdd() === g.id">{{ g.name }}</option>
+            }
+          </select>
+          <button cngButton="secondary" type="button" [disabled]="toAdd() === ''" (click)="add()">
+            {{ "common.add" | t }}
+          </button>
+        </div>
+      }
+    }
+  }
+  <ng-container cngModalFooter>
+    <button cngButton="primary" type="button" (click)="open.set(false)">{{ "common.done" | t }}</button>
+  </ng-container>
+</cng-modal>

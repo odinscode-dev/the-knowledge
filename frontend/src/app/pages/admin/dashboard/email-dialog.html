@@ -1,0 +1,127 @@
+<cng-modal
+  [open]="open()"
+  (openChange)="close($event)"
+  [heading]="'admin.notifications.email.title' | t"
+  size="medium"
+  [dismissible]="!busy()"
+  [closeLabel]="'common.cancel' | t"
+>
+  @if (confirmRemove()) {
+    <p>{{ "admin.notifications.email.removeMessage" | t }}</p>
+  } @else {
+    <div class="form">
+      <cng-form-field [label]="'admin.notifications.email.host' | t" [helper]="'admin.notifications.email.hostHint' | t">
+        <input
+          cngInput
+          autocomplete="off"
+          placeholder="smtp.example.org"
+          [value]="host()"
+          (input)="host.set(text($event))"
+        />
+      </cng-form-field>
+      <cng-form-field [label]="'admin.notifications.email.security' | t">
+        <select cngSelect (change)="pickSecurity($event)">
+          @for (s of securities; track s) {
+            <option [value]="s" [selected]="security() === s">{{ securityLabel[s] | t }}</option>
+          }
+        </select>
+      </cng-form-field>
+      <cng-form-field [label]="'admin.notifications.email.port' | t" [helper]="'admin.notifications.email.portHint' | t">
+        <input cngInput inputmode="numeric" [value]="port()" (input)="port.set(text($event))" />
+      </cng-form-field>
+      <cng-form-field [label]="'admin.notifications.email.username' | t">
+        <input cngInput autocomplete="off" [value]="username()" (input)="username.set(text($event))" />
+      </cng-form-field>
+      <cng-form-field
+        [label]="'admin.notifications.email.password' | t"
+        [helper]="(stored()?.has_password ? 'admin.notifications.email.passwordKeep' : 'admin.notifications.email.passwordHint') | t"
+      >
+        <input
+          cngInput
+          type="password"
+          autocomplete="new-password"
+          [value]="password()"
+          (input)="typedPassword($event)"
+        />
+      </cng-form-field>
+      @if (stored()?.has_password && password() === "") {
+        <label cngChoice>
+          <input type="checkbox" cngCheckbox [checked]="removePassword()" (change)="removePassword.set(checked($event))" />
+          {{ "admin.notifications.email.removePassword" | t }}
+        </label>
+      }
+      <cng-form-field [label]="'admin.notifications.email.from' | t" [helper]="'admin.notifications.email.fromHint' | t">
+        <input cngInput autocomplete="off" [value]="from()" (input)="from.set(text($event))" />
+      </cng-form-field>
+      <cng-form-field [label]="'admin.notifications.email.to' | t" [helper]="'admin.notifications.email.toHint' | t">
+        <textarea cngTextarea rows="3" [value]="recipients()" (input)="recipients.set(text($event))"></textarea>
+      </cng-form-field>
+
+      <p>{{ "admin.notifications.eventsHint" | t }}</p>
+      @for (event of allEvents; track event) {
+        <label cngChoice>
+          <input
+            type="checkbox"
+            cngCheckbox
+            [checked]="events().includes(event)"
+            (change)="toggle(event, checked($event))"
+          />
+          {{ eventLabel[event] | t }}
+        </label>
+      }
+      @if (events().includes("approvals")) {
+        <cng-form-field
+          [label]="'admin.notifications.approvalsAfter' | t"
+          [helper]="'admin.notifications.range' | t: { max: state().limits.max_approvals_after_hours }"
+        >
+          <input cngInput inputmode="numeric" [value]="approvalsText()" (input)="approvalsText.set(text($event))" />
+        </cng-form-field>
+      }
+      @if (events().includes("expiring")) {
+        <cng-form-field
+          [label]="'admin.notifications.expiringWithin' | t"
+          [helper]="'admin.notifications.range' | t: { max: state().limits.max_expiring_within_days }"
+        >
+          <input cngInput inputmode="numeric" [value]="expiringText()" (input)="expiringText.set(text($event))" />
+        </cng-form-field>
+      }
+      @if (events().includes("digest")) {
+        <app-digest-fields
+          [weekday]="digestWeekday()"
+          (weekdayChange)="digestWeekday.set($event)"
+          [hourText]="digestHourText()"
+          (hourTextChange)="digestHourText.set($event)"
+        />
+      }
+      <label cngChoice>
+        <input type="checkbox" cngCheckbox [checked]="enabled()" (change)="enabled.set(checked($event))" />
+        {{ "admin.notifications.enabled" | t }}
+      </label>
+      @if (error(); as text) {
+        <cng-alert status="negative">{{ text }}</cng-alert>
+      }
+    </div>
+  }
+  <ng-container cngModalFooter>
+    @if (confirmRemove()) {
+      <button cngButton="ghost" type="button" [disabled]="busy()" (click)="confirmRemove.set(false)">
+        {{ "admin.notifications.keepIt" | t }}
+      </button>
+      <button cngButton="negative" type="button" [disabled]="busy()" (click)="remove()">
+        {{ "admin.notifications.email.removeChannel" | t }}
+      </button>
+    } @else {
+      @if (editing()) {
+        <button class="remove" cngButton="negative" type="button" [disabled]="busy()" (click)="confirmRemove.set(true)">
+          {{ "common.remove" | t }}
+        </button>
+      }
+      <button cngButton="ghost" type="button" [disabled]="busy()" (click)="open.set(false)">
+        {{ "common.cancel" | t }}
+      </button>
+      <button cngButton="primary" type="button" [disabled]="!canSave()" (click)="save()">
+        {{ "common.save" | t }}
+      </button>
+    }
+  </ng-container>
+</cng-modal>

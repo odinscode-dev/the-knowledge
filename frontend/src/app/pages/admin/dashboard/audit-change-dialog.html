@@ -1,0 +1,59 @@
+<cng-modal [(open)]="open" [heading]="'admin.audit.change.title' | t" size="large" [closeLabel]="'common.done' | t">
+  <p class="meta">{{ meta() }}</p>
+  @if (error(); as text) {
+    <cng-alert status="negative">{{ text }}</cng-alert>
+  } @else if (result() === null) {
+    <p class="note">{{ "common.loading" | t }}</p>
+  } @else if (result()?.available === false) {
+    <p class="note">{{ unavailableText() }}</p>
+  }
+  @if (change(); as c) {
+    @if (c.approximate) {
+      <cng-alert status="critical">{{ "admin.audit.change.approximate" | t }}</cng-alert>
+    }
+    @if (c.titleChanged) {
+      <h3>{{ "admin.audit.change.titleSection" | t }}</h3>
+      <div class="title-change">
+        <span class="removed-title">{{ c.titleBefore }}</span>
+        <span aria-hidden="true">→</span>
+        <span class="added-title">{{ c.titleAfter }}</span>
+      </div>
+    }
+    @if (c.created) {
+      <h3>{{ "admin.audit.change.titleSection" | t }}</h3>
+      <div>{{ c.titleAfter }}</div>
+    }
+    <h3>{{ (c.created ? "admin.audit.change.textAtCreation" : "admin.audit.change.textSection") | t }}</h3>
+    @if (c.noText) {
+      <p class="note">{{ "admin.audit.change.noText" | t }}</p>
+    } @else if (c.created) {
+      <pre class="plain">{{ c.textAfter }}</pre>
+    } @else if (c.same) {
+      <p class="note">{{ "admin.audit.change.textSame" | t }}</p>
+    } @else {
+      <p class="summary">
+        <span class="added-count">{{ "admin.audit.change.added" | t: { count: c.added } }}</span>
+        ·
+        <span class="removed-count">{{ "admin.audit.change.removed" | t: { count: c.removed } }}</span>
+      </p>
+      <div class="diff">
+        @for (item of c.items; track $index) {
+          @if (item.kind === "gap") {
+            <div class="gap">{{ "admin.audit.change.gap" | t: { count: item.count } }}</div>
+          } @else {
+            <div class="line" [attr.data-kind]="item.kind">
+              <span class="mark" aria-hidden="true">{{ mark[item.kind] }}</span>
+              <span class="text">{{ item.text === "" ? " " : item.text }}</span>
+            </div>
+          }
+        }
+      </div>
+    }
+    @if (c.action !== "create" && c.afterIsCurrent) {
+      <p class="note">{{ "admin.audit.change.afterCurrent" | t }}</p>
+    }
+  }
+  <ng-container cngModalFooter>
+    <button cngButton="primary" type="button" (click)="open.set(false)">{{ "common.done" | t }}</button>
+  </ng-container>
+</cng-modal>

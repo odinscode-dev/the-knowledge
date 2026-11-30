@@ -1,0 +1,76 @@
+<cng-modal
+  [open]="open()"
+  (openChange)="close($event)"
+  [heading]="'knowledge.upload.title' | t"
+  size="medium"
+  [dismissible]="!busy()"
+  [closeLabel]="'knowledge.upload.cancel' | t"
+>
+  <div class="form">
+    <cng-file-upload
+      [label]="'knowledge.upload.file' | t"
+      [files]="files()"
+      (filesChange)="files.set($event)"
+      [disabled]="busy()"
+      [locale]="i18n.locale()"
+      [chooseText]="'knowledge.upload.choose' | t"
+      [dropText]="'knowledge.upload.drop' | t"
+    />
+    <p class="hint">{{ "knowledge.upload.hint" | t }}</p>
+    <cng-form-field [label]="'knowledge.upload.titleLabel' | t">
+      <input
+        cngInput
+        [disabled]="busy()"
+        [placeholder]="file()?.name ?? ('knowledge.upload.titlePlaceholder' | t)"
+        [value]="title()"
+        (input)="typedTitle($event)"
+      />
+    </cng-form-field>
+    @if (hasRealDepartment()) {
+      <fieldset class="depts">
+        <legend>{{ "knowledge.upload.departments" | t }}</legend>
+        @for (d of departments(); track d.id) {
+          <label cngChoice>
+            <input
+              type="checkbox"
+              cngCheckbox
+              [disabled]="busy()"
+              [checked]="selected().includes(d.id)"
+              (change)="toggle(d.id, checked($event))"
+            />
+            {{ label(d) }}
+          </label>
+        }
+      </fieldset>
+    }
+    <p class="hint">{{ hint() }}</p>
+    @if (canChooseApproval()) {
+      <div class="approval">
+        <label cngChoice>
+          <input
+            type="checkbox"
+            cngCheckbox
+            [disabled]="busy()"
+            [checked]="approveNow()"
+            (change)="approveNow.set(checked($event))"
+          />
+          {{ "knowledge.upload.approveNow" | t }}
+        </label>
+        <p class="hint">
+          {{ (approveNow() ? "knowledge.upload.approveNowHint" : "knowledge.upload.needsApprovalHint") | t }}
+        </p>
+      </div>
+    }
+    @if (error(); as text) {
+      <cng-alert status="negative">{{ text }}</cng-alert>
+    }
+  </div>
+  <ng-container cngModalFooter>
+    <button cngButton="ghost" type="button" [disabled]="busy()" (click)="open.set(false)">
+      {{ "knowledge.upload.cancel" | t }}
+    </button>
+    <button cngButton="primary" type="button" [disabled]="!canSubmit()" (click)="submit()">
+      {{ "knowledge.upload.submit" | t }}
+    </button>
+  </ng-container>
+</cng-modal>

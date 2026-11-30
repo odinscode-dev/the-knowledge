@@ -1,0 +1,66 @@
+@if (error(); as text) {
+  <cng-alert status="negative">{{ text }}</cng-alert>
+}
+@if (versions().length === 0) {
+  <p class="note">{{ "document.versions.empty" | t }}</p>
+}
+<cng-data-grid
+  class="tab-grid"
+  [label]="'document.tab.versions' | t"
+  [columns]="columns()"
+  [rows]="rows()"
+  [rowId]="rowId"
+  [locale]="i18n.locale()"
+>
+  <ng-template cngDataGridCell="number" [cngDataGridCellOf]="rows()" let-row>
+    {{ row.current ? ("document.versions.current" | t: { number: row.number }) : row.number }}
+  </ng-template>
+  <ng-template cngDataGridCell="at" [cngDataGridCellOf]="rows()" let-row>
+    @if (row.replacedAt) {
+      {{ i18n.dateTime(row.replacedAt) }}
+    }
+  </ng-template>
+  <ng-template cngDataGridCell="actions" [cngDataGridCellOf]="rows()" let-row>
+    @if (!row.current) {
+      <button cngButton="ghost" type="button" (click)="view(row)">{{ "document.versions.view" | t }}</button>
+      @if (detail().permissions.edit) {
+        <button cngButton="ghost" type="button" (click)="askRestore(row)">
+          {{ "document.versions.restore" | t }}
+        </button>
+      }
+      @if (detail().permissions.purge_versions) {
+        <button cngButton="ghost" type="button" (click)="askPurge(row)">
+          {{ "document.versions.delete" | t }}
+        </button>
+      }
+    }
+  </ng-template>
+</cng-data-grid>
+
+<cng-modal [(open)]="viewOpen" [heading]="viewTitle()" size="large" [closeLabel]="'common.done' | t">
+  @if (viewing(); as version) {
+    @if (version.text_is_approximate) {
+      <p class="note">{{ "document.versions.approximate" | t }}</p>
+    }
+    <app-passage-body [content]="version.text ?? ''" [isMarkdown]="viewingMarkdown()" />
+  }
+  <ng-container cngModalFooter>
+    <button cngButton="primary" type="button" (click)="viewOpen.set(false)">{{ "common.done" | t }}</button>
+  </ng-container>
+</cng-modal>
+
+<app-confirm-dialog
+  [(open)]="restoreOpen"
+  [heading]="restoreTitle()"
+  [message]="restoreMessage()"
+  [confirmText]="'document.versions.restore' | t"
+  [action]="restore"
+/>
+<app-confirm-dialog
+  [(open)]="purgeOpen"
+  [heading]="purgeTitle()"
+  [message]="purgeMessage()"
+  [confirmText]="'document.versions.delete' | t"
+  danger
+  [action]="purge"
+/>

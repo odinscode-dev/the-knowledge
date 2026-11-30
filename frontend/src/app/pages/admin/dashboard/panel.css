@@ -1,0 +1,142 @@
+:host {
+  display: block;
+}
+
+.panel {
+  display: grid;
+  gap: var(--cng-space-4);
+  padding: var(--cng-space-5);
+  background: var(--cng-layer-1);
+  border: 1px solid var(--cng-border-subtle);
+  border-radius: var(--cng-radius-surface);
+}
+
+h2 {
+  margin: 0;
+  font-size: var(--cng-fs-h3, 1.1rem);
+}
+
+h3 {
+  margin: 0;
+  font-size: var(--cng-fs-small);
+  color: var(--cng-text-secondary);
+}
+
+.note {
+  margin: 0;
+  color: var(--cng-text-secondary);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cng-space-3) var(--cng-space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--cng-fs-small);
+}
+
+.swatch {
+  display: inline-block;
+  inline-size: 0.75rem;
+  block-size: 0.75rem;
+  margin-inline-end: var(--cng-space-2);
+  border-radius: 2px;
+}
+
+.rank {
+  display: grid;
+  grid-template-columns: minmax(8rem, 1.5fr) 4rem 2fr;
+  gap: var(--cng-space-2) var(--cng-space-3);
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rank li {
+  display: contents;
+}
+
+.rank .count {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.rank .label {
+  overflow-wrap: anywhere;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: var(--cng-space-5);
+}
+
+.sparks {
+  display: grid;
+  gap: var(--cng-space-3);
+}
+
+.spark-row {
+  display: grid;
+  grid-template-columns: 8rem 1fr;
+  gap: var(--cng-space-3);
+  align-items: center;
+}
+
+.sub {
+  display: grid;
+  gap: var(--cng-space-3);
+  padding-block-start: var(--cng-space-4);
+  border-block-start: 1px solid var(--cng-border-subtle);
+}
+
+h2,
+h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cng-space-3);
+}
+
+.grid {
+  display: block;
+  block-size: 14rem;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cng-space-3);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--cng-space-4);
+}
+
+.filters .wide {
+  flex: 1 1 18rem;
+}
+
+.log {
+  display: block;
+  block-size: clamp(24rem, 70dvh, 56rem);
+}
+
+.legend-roles {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--cng-space-2);
+  margin-inline-start: auto;
+}
+
+.via {
+  margin-inline-start: var(--cng-space-2);
+  color: var(--cng-text-secondary);
+  font-size: var(--cng-fs-small);
+}

@@ -1,0 +1,191 @@
+<cng-page
+  fill
+  [heading]="
+    searching() ? ('knowledge.results.for' | t: { query: view().query.trim() }) : ('nav.knowledge' | t)
+  "
+>
+  <button cngPageActions cngButton="primary" type="button" (click)="uploadOpen.set(true)">
+    {{ "knowledge.list.upload" | t }}
+  </button>
+  <div cngPageFilters class="filters">
+    <cng-form-field [label]="'knowledge.search.aria' | t" class="query">
+      <input
+        cngInput
+        type="search"
+        name="query"
+        autocomplete="off"
+        list="search-history"
+        [placeholder]="'knowledge.search.placeholder' | t"
+        [value]="typed()"
+        (input)="typedText($event)"
+      />
+      <datalist id="search-history">
+        @for (entry of history(); track entry.id) {
+          <option [value]="entry.query"></option>
+        }
+      </datalist>
+    </cng-form-field>
+    <div class="field">
+      <span class="field-label">{{ "knowledge.table.departments" | t }}</span>
+      <button cngButton="secondary" type="button" [cngPopover]="deptPanel">
+        {{ deptSummary() }}
+      </button>
+    </div>
+    <cng-form-field [label]="'knowledge.filters.status' | t">
+      <select cngSelect name="status" (change)="setFilter('status', $event)">
+        @for (v of statusValues; track v) {
+          <option [value]="v" [selected]="view().filter.status === v">{{ statusLabel(v) }}</option>
+        }
+      </select>
+    </cng-form-field>
+    <cng-form-field [label]="'knowledge.filters.validity' | t">
+      <select cngSelect name="validity" (change)="setFilter('validity', $event)">
+        @for (v of validityValues; track v) {
+          <option [value]="v" [selected]="view().filter.validity === v">{{ validityLabel(v) }}</option>
+        }
+      </select>
+    </cng-form-field>
+    <cng-form-field [label]="'knowledge.filters.attachments' | t">
+      <select cngSelect name="attachments" (change)="setFilter('attachments', $event)">
+        @for (v of attachmentsValues; track v) {
+          <option [value]="v" [selected]="view().filter.attachments === v">{{ attachmentsLabel(v) }}</option>
+        }
+      </select>
+    </cng-form-field>
+  </div>
+
+  <ng-template #deptPanel>
+    <cng-popover [heading]="'knowledge.filters.departments' | t: { scope: deptSummary() }">
+      <div class="dept-actions">
+        <button cngButton="ghost" type="button" (click)="selectAllDepartments()">
+          {{ "knowledge.departments.selectAll" | t }}
+        </button>
+        <button cngButton="ghost" type="button" (click)="setDepartments([])">
+          {{ "knowledge.departments.clear" | t }}
+        </button>
+      </div>
+      <div class="dept-list">
+        @for (d of departments(); track d.id) {
+          <label cngChoice>
+            <input
+              type="checkbox"
+              cngCheckbox
+              [checked]="selectedDeptIds().includes(d.id)"
+              (change)="toggleDepartment(d.id, checked($event))"
+            />
+            {{ deptLabelWide(d) }}
+          </label>
+        }
+      </div>
+    </cng-popover>
+  </ng-template>
+
+  <p class="meta" aria-live="polite">
+    @if (searching()) {
+      @if (!searchLoading() && searchError() === null) {
+        <span>{{ "knowledge.documentCount" | t: { count: docs().length } }}</span>
+        @if (searchMs(); as ms) {
+          <span>{{ i18n.duration(ms) }}</span>
+        }
+      }
+    } @else if (!browseLoading() && browseError() === null) {
+      <span>{{ "knowledge.documentCount" | t: { count: total() } }}</span>
+    }
+    @if (activeFilters().length > 0) {
+      <span class="active">{{ activeFilters().join(" · ") }}</span>
+      <button cngButton="ghost" type="button" (click)="resetFilters()">
+        {{ "knowledge.filters.reset" | t }}
+      </button>
+    }
+  </p>
+
+  @if (searching()) {
+    @if (searchError(); as message) {
+      <cng-alert status="negative">{{ message }}</cng-alert>
+    }
+    @if (truncated()) {
+      <cng-alert status="info">{{ "knowledge.list.truncated" | t }}</cng-alert>
+    }
+    @if (namedDept(); as department) {
+      <button cngButton="secondary" type="button" class="hint" (click)="openDepartment(department)">
+        {{
+          "knowledge.hint.openDepartment"
+            | t
+              : {
+                  name: deptLabel(department),
+                  documents: i18n.t("knowledge.documentCount", { count: department.document_count }),
+                }
+        }}
+      </button>
+    }
+    <cng-data-grid
+      class="list-grid"
+      [label]="'nav.knowledge' | t"
+      [columns]="searchColumns()"
+      [rows]="docs()"
+      [rowId]="hitId"
+      [locale]="locale()"
+      [emptyText]="'knowledge.list.nothingFound' | t"
+      [loadingText]="'knowledge.list.searching' | t"
+      [loading]="searchLoading()"
+      (rowActivate)="open($event.documentId)"
+    >
+      <ng-template cngDataGridCell="status" [cngDataGridCellOf]="docs()" let-row>
+        @for (b of badges(row); track b.label) {
+          <cng-badge [status]="b.status" icon>{{ b.label | t }}</cng-badge>
+        }
+      </ng-template>
+      <ng-template cngDataGridCell="passage" [cngDataGridCellOf]="docs()" let-row>
+        <span class="count">{{ passageCount(row) }}</span>
+        {{ row.passages[0]?.content }}
+        @if (sourceOf(row.passages[0]); as src) {
+          <span class="source">({{ src }})</span>
+        }
+      </ng-template>
+    </cng-data-grid>
+  } @else {
+    @if (nothingSelected()) {
+      <cng-alert status="info">{{ "knowledge.departments.noneSelected" | t }}</cng-alert>
+    }
+    @if (browseError(); as message) {
+      <cng-alert status="negative">{{ message }}</cng-alert>
+    }
+    <cng-data-grid
+      class="list-grid"
+      [label]="'nav.knowledge' | t"
+      [columns]="browseColumns()"
+      [rows]="rows()"
+      [rowId]="listId"
+      [locale]="locale()"
+      manualSorting
+      [sorting]="sorting()"
+      (sortingChange)="sortChanged($event)"
+      [emptyText]="'knowledge.table.empty' | t"
+      [loadingText]="'common.loading' | t"
+      [loading]="browseLoading()"
+      (rowActivate)="open($event.document_id)"
+    >
+      <ng-template cngDataGridCell="status" [cngDataGridCellOf]="rows()" let-row>
+        @for (b of badges(row); track b.label) {
+          <cng-badge [status]="b.status" icon>{{ b.label | t }}</cng-badge>
+        }
+      </ng-template>
+    </cng-data-grid>
+    @if (hasMore()) {
+      <div class="more">
+        <span>{{ "knowledge.table.shown" | t: { shown: rows().length, total: total() } }}</span>
+        <button cngButton="secondary" type="button" [disabled]="loadingMore()" (click)="loadMore()">
+          {{ "knowledge.table.loadMore" | t }}
+        </button>
+      </div>
+    }
+  }
+</cng-page>
+
+<app-upload-dialog
+  [(open)]="uploadOpen"
+  [createdByName]="session.name()"
+  [canChooseApproval]="canApprove()"
+  [departments]="fileable()"
+  (uploaded)="uploaded($event)"
+/>

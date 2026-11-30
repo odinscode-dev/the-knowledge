@@ -1,0 +1,110 @@
+<cng-modal [(open)]="open" [heading]="'settings.title' | t" size="medium" [closeLabel]="'display.close' | t">
+  @let s = current();
+  <div class="form">
+    @if (error(); as text) {
+      <cng-alert status="negative">{{ text }}</cng-alert>
+    }
+
+    <cng-form-field [label]="'settings.companyName' | t" [helper]="'settings.companyName.hint' | t">
+      <input
+        cngInput
+        [attr.maxlength]="maxName"
+        [disabled]="s === null || busy()"
+        [value]="companyName()"
+        (input)="companyName.set(text($event))"
+        (blur)="saveCompanyName()"
+      />
+    </cng-form-field>
+
+    <div class="block">
+      <label cngChoice>
+        <input
+          type="checkbox"
+          cngCheckbox
+          [disabled]="s === null || busy()"
+          [checked]="s?.approval_required ?? false"
+          (change)="saveApproval(checked($event))"
+        />
+        {{ "settings.approval" | t }}
+      </label>
+      <p class="hint">{{ "settings.approval.hint" | t }}</p>
+    </div>
+
+    <div class="block">
+      <div class="row">
+        <cng-form-field [label]="'settings.trashRetention' | t">
+          <input
+            cngInput
+            type="number"
+            min="0"
+            [attr.max]="maxTrash"
+            [disabled]="s === null || busy()"
+            [value]="trashDays()"
+            (input)="trashDays.set(text($event))"
+          />
+        </cng-form-field>
+        <button cngButton="secondary" type="button" [disabled]="busy() || !trashChanged()" (click)="saveTrash()">
+          {{ "common.save" | t }}
+        </button>
+      </div>
+      <p class="hint">{{ "settings.trashRetention.hint" | t }}</p>
+    </div>
+
+    <div class="block">
+      <label cngChoice>
+        <input
+          type="checkbox"
+          cngCheckbox
+          [disabled]="s === null || busy()"
+          [checked]="curatorOn()"
+          (change)="saveCurator(checked($event), curatorHours())"
+        />
+        {{ "settings.curator" | t }}
+      </label>
+      <div class="row">
+        <cng-form-field [label]="'settings.curatorInterval' | t">
+          <input
+            cngInput
+            type="number"
+            [attr.min]="minHours"
+            [attr.max]="maxHours"
+            [disabled]="s === null || busy() || !curatorOn()"
+            [value]="curatorHours()"
+            (input)="curatorHours.set(text($event))"
+          />
+        </cng-form-field>
+        <button
+          cngButton="secondary"
+          type="button"
+          [disabled]="busy() || !hoursChanged() || !curatorOn()"
+          (click)="saveCurator(curatorOn(), curatorHours())"
+        >
+          {{ "common.save" | t }}
+        </button>
+      </div>
+      <p class="hint">{{ "settings.curator.hint" | t }}</p>
+    </div>
+
+    <fieldset cngChoiceGroup>
+      <legend>{{ "settings.defaultLanguage" | t }}</legend>
+      @for (code of languages; track code) {
+        <label cngChoice>
+          <input
+            type="radio"
+            cngRadio
+            name="default-language"
+            [value]="code"
+            [disabled]="s === null || busy()"
+            [checked]="s?.default_language === code"
+            (change)="chooseLanguage(code)"
+          />
+          {{ names[code] }}
+        </label>
+      }
+    </fieldset>
+    <p class="hint">{{ "settings.defaultLanguage.hint" | t }}</p>
+  </div>
+  <ng-container cngModalFooter>
+    <button cngButton="primary" type="button" (click)="open.set(false)">{{ "display.close" | t }}</button>
+  </ng-container>
+</cng-modal>

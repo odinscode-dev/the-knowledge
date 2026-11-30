@@ -1,0 +1,101 @@
+<cng-page fill [heading]="'admin.departments.title' | t">
+  <button cngPageActions cngButton="primary" type="button" (click)="createOpen.set(true)">
+    {{ "admin.departments.new" | t }}
+  </button>
+  @if (error(); as text) {
+    <cng-alert status="negative">{{ text }}</cng-alert>
+  }
+  <cng-data-grid
+    class="grid"
+    [label]="'admin.departments.title' | t"
+    [columns]="columns()"
+    [rows]="ordered()"
+    [rowId]="rowId"
+    [locale]="i18n.locale()"
+    [loading]="loading()"
+    [loadingText]="'common.loading' | t"
+    [emptyText]="'admin.departments.empty' | t"
+    (rowActivate)="detail($event)"
+  >
+    <ng-template cngDataGridCell="name" [cngDataGridCellOf]="ordered()" let-row>
+      {{ display(row) }}
+      @if (row.system_slug === "public") {
+        <cng-badge status="positive">{{ "knowledge.department.public" | t }}</cng-badge>
+      } @else if (row.system_slug === "orphan") {
+        <cng-badge status="critical">{{ "knowledge.department.unassigned" | t }}</cng-badge>
+      } @else if (row.status === "pending") {
+        <cng-badge status="info">{{ "admin.departments.pending" | t }}</cng-badge>
+      }
+    </ng-template>
+    <ng-template cngDataGridCell="actions" [cngDataGridCellOf]="ordered()" let-row>
+      <button cngButton="ghost" type="button" (click)="detail(row)">
+        {{ "admin.departments.detail.title" | t }}
+      </button>
+      @if (row.system_slug === "" && row.status === "pending" && canManageAccess()) {
+        <button
+          cngButton="secondary"
+          type="button"
+          [attr.aria-label]="'admin.departments.approveNamed' | t: { name: display(row) }"
+          (click)="approve(row)"
+        >
+          {{ "admin.departments.approve" | t }}
+        </button>
+      }
+      @if (row.system_slug === "") {
+        <button
+          cngButton="ghost"
+          type="button"
+          [attr.aria-label]="'common.editNamed' | t: { name: display(row) }"
+          (click)="edit(row)"
+        >
+          {{ "common.edit" | t }}
+        </button>
+        <button
+          cngButton="ghost"
+          type="button"
+          [attr.aria-label]="'common.deleteNamed' | t: { name: display(row) }"
+          (click)="askDelete(row)"
+        >
+          {{ "common.delete" | t }}
+        </button>
+      }
+    </ng-template>
+  </cng-data-grid>
+</cng-page>
+
+<app-entity-form-dialog
+  [(open)]="createOpen"
+  [heading]="'admin.departments.newTitle' | t"
+  [nameLabel]="'admin.departments.name' | t"
+  [namePlaceholder]="'admin.departments.namePlaceholder' | t"
+  [descriptionLabel]="'admin.departments.description' | t"
+  [descriptionPlaceholder]="'admin.departments.descriptionPlaceholder' | t"
+  [submit]="create"
+/>
+<app-entity-form-dialog
+  [(open)]="editOpen"
+  [heading]="'admin.departments.editTitle' | t"
+  [nameLabel]="'admin.departments.name' | t"
+  [namePlaceholder]="'admin.departments.namePlaceholder' | t"
+  [descriptionLabel]="'admin.departments.description' | t"
+  [descriptionPlaceholder]="'admin.departments.descriptionPlaceholder' | t"
+  [initialName]="editInitial().name"
+  [initialDescription]="editInitial().description"
+  [submit]="update"
+/>
+<app-confirm-dialog
+  [(open)]="deleteOpen"
+  [heading]="'admin.departments.deleteTitle' | t"
+  [message]="deleteMessage()"
+  [confirmText]="'common.delete' | t"
+  danger
+  [action]="remove"
+/>
+<app-department-detail-dialog
+  [(open)]="detailOpen"
+  [department]="detailFor()"
+  [departments]="departments()"
+  [groups]="groups()"
+  [canManageAccess]="canManageAccess()"
+  (changed)="reload()"
+/>

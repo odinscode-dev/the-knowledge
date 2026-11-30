@@ -1,0 +1,82 @@
+<cng-page fill [heading]="'admin.users.title' | t">
+  <button cngPageActions cngButton="primary" type="button" (click)="createOpen.set(true)">
+    {{ "admin.users.new" | t }}
+  </button>
+  @if (error(); as text) {
+    <cng-alert status="negative">{{ text }}</cng-alert>
+  }
+  <cng-data-grid
+    class="grid"
+    [label]="'admin.users.title' | t"
+    [columns]="columns()"
+    [rows]="users()"
+    [rowId]="rowId"
+    [locale]="i18n.locale()"
+    [loading]="loading()"
+    [loadingText]="'common.loading' | t"
+    [emptyText]="'admin.users.empty' | t"
+  >
+    <ng-template cngDataGridCell="role" [cngDataGridCellOf]="users()" let-row>
+      @if (row.user_id === myId()) {
+        <cng-badge [status]="badge(row.role)">{{ roleLabel(row.role) }}</cng-badge>
+      } @else {
+        <select
+          cngSelect
+          [attr.aria-label]="'admin.users.changeRoleNamed' | t: { name: displayName(row) }"
+          (change)="pickRole(row, $event)"
+        >
+          @for (r of roles; track r) {
+            <option [value]="r" [selected]="row.role === r">{{ roleLabel(r) }}</option>
+          }
+        </select>
+      }
+    </ng-template>
+    <ng-template cngDataGridCell="actions" [cngDataGridCellOf]="users()" let-row>
+      <button
+        cngButton="ghost"
+        type="button"
+        [attr.aria-label]="'common.editNamed' | t: { name: displayName(row) }"
+        (click)="edit(row)"
+      >
+        {{ "common.edit" | t }}
+      </button>
+      <button
+        cngButton="ghost"
+        type="button"
+        [attr.aria-label]="'admin.users.resetPasswordNamed' | t: { name: displayName(row) }"
+        (click)="resetFor(row)"
+      >
+        {{ "admin.users.resetPassword" | t }}
+      </button>
+      @if (row.user_id !== myId()) {
+        <button
+          cngButton="ghost"
+          type="button"
+          [attr.aria-label]="'common.deleteNamed' | t: { name: displayName(row) }"
+          (click)="askDelete(row)"
+        >
+          {{ "common.delete" | t }}
+        </button>
+      }
+    </ng-template>
+  </cng-data-grid>
+</cng-page>
+
+<app-user-dialog [(open)]="createOpen" [groups]="groups()" (saved)="reload()" />
+<app-user-dialog [(open)]="editOpen" [user]="editing()" [groups]="groups()" (saved)="reload()" />
+<app-reset-password-dialog [(open)]="resetOpen" [user]="resetting()" (reset)="reload()" />
+<app-confirm-dialog
+  [(open)]="roleOpen"
+  [heading]="'admin.users.roleChangeTitle' | t"
+  [message]="roleChangeMessage()"
+  [confirmText]="'admin.users.roleChange' | t"
+  [action]="changeRole"
+/>
+<app-confirm-dialog
+  [(open)]="deleteOpen"
+  [heading]="'admin.users.deleteTitle' | t"
+  [message]="deleteMessage()"
+  [confirmText]="'common.delete' | t"
+  danger
+  [action]="remove"
+/>

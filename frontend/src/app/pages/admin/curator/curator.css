@@ -1,0 +1,52 @@
+:host {
+  display: block;
+}
+
+h2 {
+  margin: var(--cng-space-6) 0 var(--cng-space-3);
+  font-size: var(--cng-fs-h3, 1.1rem);
+}
+
+.note,
+.hint {
+  margin: 0 0 var(--cng-space-3);
+  color: var(--cng-text-secondary);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--cng-space-4);
+  margin-block: var(--cng-space-4);
+}
+
+.field {
+  display: grid;
+  gap: var(--cng-space-2);
+}
+
+.field-label {
+  font-size: var(--cng-fs-small);
+  color: var(--cng-text-secondary);
+}
+
+.exports {
+  display: flex;
+  gap: var(--cng-space-4);
+  margin-inline-start: auto;
+}
+
+.grid {
+  display: block;
+  block-size: clamp(14rem, 45dvh, 36rem);
+}
+
+.grid.small {
+  block-size: clamp(8rem, 30dvh, 20rem);
+}
+
+.trend {
+  display: block;
+  max-inline-size: 40rem;
+}

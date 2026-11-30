@@ -1,0 +1,26 @@
+:host {
+  display: contents;
+}
+
+.status,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cng-space-3);
+}
+
+.back {
+  margin: 0 0 var(--cng-space-4);
+}
+
+.facts {
+  margin-block-end: var(--cng-space-5);
+}
+
+.loading {
+  display: grid;
+  justify-items: start;
+  gap: var(--cng-space-4);
+  padding: var(--cng-space-5);
+}

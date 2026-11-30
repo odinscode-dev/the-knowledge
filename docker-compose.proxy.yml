@@ -1,0 +1,52 @@
+# TLS reverse proxy with its own local CA (Caddy). Part of every delivered
+# package: scripts/install.sh writes COMPOSE_FILE into .env so that a plain
+# `docker compose up -d` includes this file. NOT used on machines that already
+# have a TLS proxy in front (e.g. the development host) — they simply do not
+# list this file.
+#
+# Defaults: https://localhost, loopback only. Reach it from other machines by
+# adding their name to KS_HOSTNAMES and setting KS_PROXY_BIND=0.0.0.0 — but only
+# after the first admin has changed the initial password.
+services:
+  proxy:
+    image: caddy:2.11.4-alpine
+    container_name: knowledge-proxy
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /config
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 128
+    mem_limit: 256m
+    environment:
+      KS_HOSTNAMES: "${KS_HOSTNAMES:-localhost}"
+      # ":port" when KS_HTTPS_PORT is not 443, so the http->https redirect lands on the right port.
+      KS_HTTPS_SUFFIX: "${KS_HTTPS_SUFFIX:-}"
+    ports:
+      - "${KS_PROXY_BIND:-127.0.0.1}:${KS_HTTPS_PORT:-443}:443"
+      - "${KS_PROXY_BIND:-127.0.0.1}:${KS_HTTP_PORT:-80}:80"
+    volumes:
+      - ./proxy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # The CA (root key included) lives here: losing it means every client has to trust a new root.
+      - proxy-data:/data
+    depends_on:
+      backend:
+        condition: service_started
+    healthcheck:
+      # /ca.crt exists only once Caddy has created its CA, so this means "serving and CA ready".
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:80/ca.crt"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    environment:
+      # The browser only ever sees HTTPS through the proxy.
+      KS_COOKIE_SECURE: "true"
+
+volumes:
+  proxy-data:

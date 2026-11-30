@@ -1,0 +1,37 @@
+<main class="page" data-theme="dark">
+  <form class="card" (submit)="submit($event)" novalidate>
+    <header class="head">
+      <img class="logo" src="knowledge-logo.png" alt="" width="80" height="80" />
+      <h1>knowledge</h1>
+    </header>
+    @if (error(); as text) {
+      <cng-alert status="negative">{{ text }}</cng-alert>
+    }
+    <cng-form-field [label]="'login.username' | t">
+      <input
+        cngInput
+        name="username"
+        autocomplete="username"
+        autocapitalize="none"
+        spellcheck="false"
+        required
+        [value]="username()"
+        (input)="username.set(text($event))"
+      />
+    </cng-form-field>
+    <cng-form-field [label]="'login.password' | t">
+      <cng-password [showLabel]="'login.showPassword' | t">
+        <input
+          cngInput
+          type="password"
+          name="password"
+          autocomplete="current-password"
+          required
+          [value]="password()"
+          (input)="password.set(text($event))"
+        />
+      </cng-password>
+    </cng-form-field>
+    <button cngButton="primary" type="submit" [disabled]="busy()">{{ "login.submit" | t }}</button>
+  </form>
+</main>

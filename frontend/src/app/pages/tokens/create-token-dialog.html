@@ -1,0 +1,91 @@
+<cng-modal
+  [open]="open()"
+  (openChange)="close($event)"
+  [heading]="(result() ? 'admin.tokens.createdTitle' : 'admin.tokens.newTitle') | t"
+  size="medium"
+  [dismissible]="!busy()"
+  [closeLabel]="'common.cancel' | t"
+>
+  @if (result(); as made) {
+    <div class="form">
+      <cng-alert status="critical">
+        <strong>{{ "admin.tokens.copyTitle" | t }}</strong> {{ "admin.tokens.copyBody" | t }}
+      </cng-alert>
+      <cng-alert status="info">
+        <strong>{{ "admin.tokens.downloadedTitle" | t: { file: fileName } }}</strong>
+        {{ "admin.tokens.downloadedBody" | t }}
+      </cng-alert>
+      <code class="secret">{{ made.token }}</code>
+      <button cngButton="secondary" type="button" (click)="copy()">
+        {{ (copied() ? "admin.tokens.copied" : "admin.tokens.copy") | t }}
+      </button>
+    </div>
+  } @else {
+    <div class="form">
+      <cng-form-field [label]="'admin.tokens.label' | t">
+        <input
+          cngInput
+          [placeholder]="'admin.tokens.labelPlaceholder' | t"
+          [disabled]="busy()"
+          [value]="label()"
+          (input)="typedLabel($event)"
+        />
+      </cng-form-field>
+      <cng-form-field [label]="'admin.tokens.expiresIn' | t">
+        <input
+          cngInput
+          type="number"
+          min="0"
+          inputmode="numeric"
+          [disabled]="busy()"
+          [value]="expiresInDays() ?? ''"
+          (input)="typedDays($event)"
+        />
+      </cng-form-field>
+      @if (canRestrictScopes()) {
+        <app-scope-fields [scopes]="scopes()" (scopesChange)="scopes.set($event)" [disabled]="busy()" />
+      }
+      <div class="trusted">
+        <label cngChoice>
+          <input
+            type="checkbox"
+            cngCheckbox
+            [checked]="trustedWrite()"
+            [disabled]="busy()"
+            (change)="toggledTrusted($event)"
+          />
+          {{ "admin.tokens.trustedWrite" | t }}
+        </label>
+        <p class="hint">{{ "admin.tokens.trustedWriteHint" | t }}</p>
+      </div>
+      <div class="trusted">
+        <label cngChoice>
+          <input
+            type="checkbox"
+            cngCheckbox
+            [checked]="useSecrets()"
+            [disabled]="busy()"
+            (change)="toggledSecrets($event)"
+          />
+          {{ "admin.tokens.useSecrets" | t }}
+        </label>
+        <p class="hint">{{ "admin.tokens.useSecretsHint" | t }}</p>
+      </div>
+      @if (error(); as text) {
+        <cng-alert status="negative">{{ text }}</cng-alert>
+      }
+    </div>
+  }
+  <ng-container cngModalFooter>
+    @if (result()) {
+      <button cngButton="primary" type="button" (click)="finish()">{{ "common.done" | t }}</button>
+    } @else {
+      <button cngButton="ghost" type="button" [disabled]="busy()" (click)="open.set(false)">
+        {{ "common.cancel" | t }}
+      </button>
+      <button cngButton="primary" type="button" [disabled]="busy()" (click)="submit()">
+        {{ "common.create" | t }}
+      </button>
+    }
+  </ng-container>
+</cng-modal>

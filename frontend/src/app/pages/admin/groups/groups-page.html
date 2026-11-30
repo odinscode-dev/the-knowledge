@@ -1,0 +1,72 @@
+<cng-page fill [heading]="'admin.groups.title' | t">
+  <button cngPageActions cngButton="primary" type="button" (click)="createOpen.set(true)">
+    {{ "admin.groups.new" | t }}
+  </button>
+  @if (error(); as text) {
+    <cng-alert status="negative">{{ text }}</cng-alert>
+  }
+  <cng-data-grid
+    class="grid"
+    [label]="'admin.groups.title' | t"
+    [columns]="columns()"
+    [rows]="groups()"
+    [rowId]="rowId"
+    [locale]="i18n.locale()"
+    [loading]="loading()"
+    [loadingText]="'common.loading' | t"
+    [emptyText]="'admin.groups.empty' | t"
+    (rowActivate)="members($event)"
+  >
+    <ng-template cngDataGridCell="actions" [cngDataGridCellOf]="groups()" let-row>
+      <button cngButton="ghost" type="button" (click)="members(row)">{{ "admin.groups.members" | t }}</button>
+      <button
+        cngButton="ghost"
+        type="button"
+        [attr.aria-label]="'common.editNamed' | t: { name: row.name }"
+        (click)="edit(row)"
+      >
+        {{ "common.edit" | t }}
+      </button>
+      <button
+        cngButton="ghost"
+        type="button"
+        [attr.aria-label]="'common.deleteNamed' | t: { name: row.name }"
+        (click)="askDelete(row)"
+      >
+        {{ "common.delete" | t }}
+      </button>
+    </ng-template>
+  </cng-data-grid>
+</cng-page>
+
+<app-entity-form-dialog
+  [(open)]="createOpen"
+  [heading]="'admin.groups.newTitle' | t"
+  [nameLabel]="'admin.groups.name' | t"
+  [descriptionLabel]="'admin.groups.description' | t"
+  [submit]="create"
+/>
+<app-entity-form-dialog
+  [(open)]="editOpen"
+  [heading]="editHeading()"
+  [nameLabel]="'admin.groups.name' | t"
+  [descriptionLabel]="'admin.groups.description' | t"
+  [initialName]="editInitial().name"
+  [initialDescription]="editInitial().description"
+  [submit]="update"
+/>
+<app-confirm-dialog
+  [(open)]="deleteOpen"
+  [heading]="'admin.groups.deleteTitle' | t"
+  [message]="deleteMessage()"
+  [confirmText]="'common.delete' | t"
+  danger
+  [action]="remove"
+/>
+<app-members-dialog
+  [(open)]="membersOpen"
+  [group]="membersFor()"
+  [memberships]="memberships()"
+  [users]="users()"
+  (changed)="reload()"
+/>

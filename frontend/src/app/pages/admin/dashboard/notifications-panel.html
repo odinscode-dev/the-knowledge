@@ -1,0 +1,103 @@
+<section class="panel">
+  <h2>{{ "admin.notifications.title" | t }}</h2>
+  @if (error(); as text) {
+    <cng-alert status="negative">{{ text }}</cng-alert>
+  }
+  @if (state() === null && error() === null) {
+    <p class="note">{{ "common.loading" | t }}</p>
+  }
+  @if (state(); as s) {
+    @if (!s.key_available) {
+      <cng-alert status="negative">{{ "error.secrets_key_missing" | t }}</cng-alert>
+    }
+
+    <h3>
+      {{ "admin.notifications.channel.webhook" | t }}
+      <cng-badge [status]="webhookBadge().status" icon>{{ webhookBadge().text }}</cng-badge>
+    </h3>
+    @if (webhook(); as hook) {
+      <cng-key-figures [columns]="3">
+        <cng-key-figure [label]="'admin.notifications.target' | t" [value]="hook.target || '—'" />
+        <cng-key-figure [label]="'admin.notifications.events' | t" [value]="webhookEvents()" />
+        <cng-key-figure
+          [label]="'admin.notifications.signed' | t"
+          [value]="(hook.has_signing_secret ? 'admin.notifications.signedYes' : 'admin.notifications.signedNo') | t"
+        />
+      </cng-key-figures>
+    } @else {
+      <p class="note">{{ "admin.notifications.noneNote" | t }}</p>
+    }
+    <div class="buttons">
+      <button cngButton="secondary" type="button" [disabled]="!s.key_available" (click)="editOpen.set(true)">
+        {{ (webhook() === null ? "admin.offsite.setUp" : "common.edit") | t }}
+      </button>
+      @if (webhook() !== null) {
+        <button cngButton="secondary" type="button" [disabled]="testing() !== null" (click)="sendTest('webhook')">
+          {{ "admin.notifications.sendTest" | t }}
+        </button>
+      }
+    </div>
+    @if (testResult(); as test) {
+      @if (test.channel === "webhook") {
+        <cng-alert [status]="test.result.ok ? 'positive' : 'negative'">{{ testText() }}</cng-alert>
+      }
+    }
+
+    <h3>
+      {{ "admin.notifications.email.title" | t }}
+      <cng-badge [status]="emailBadge().status" icon>{{ emailBadge().text }}</cng-badge>
+    </h3>
+    @if (email(); as mail) {
+      <cng-key-figures [columns]="3">
+        <cng-key-figure
+          [label]="'admin.notifications.email.server' | t"
+          [value]="mail.host + ':' + mail.port"
+        />
+        <cng-key-figure [label]="'admin.notifications.email.sender' | t" [value]="mail.from" />
+        <cng-key-figure
+          [label]="'admin.notifications.email.recipientsLabel' | t"
+          [value]="('admin.notifications.email.recipients' | t: { count: mail.to.length })"
+        />
+      </cng-key-figures>
+      <p class="note">{{ "admin.notifications.events" | t }}: {{ emailEvents() }}</p>
+    } @else {
+      <p class="note">{{ "admin.notifications.email.noneNote" | t }}</p>
+    }
+    <div class="buttons">
+      <button cngButton="secondary" type="button" [disabled]="!s.key_available" (click)="emailOpen.set(true)">
+        {{ (email() === null ? "admin.offsite.setUp" : "common.edit") | t }}
+      </button>
+      @if (email() !== null) {
+        <button cngButton="secondary" type="button" [disabled]="testing() !== null" (click)="sendTest('email')">
+          {{ "admin.notifications.sendTest" | t }}
+        </button>
+      }
+    </div>
+    @if (testResult(); as test) {
+      @if (test.channel === "email") {
+        <cng-alert [status]="test.result.ok ? 'positive' : 'negative'">{{ testText() }}</cng-alert>
+      }
+    }
+
+    @if (log().length > 0) {
+      <cng-data-grid
+        class="grid"
+        [label]="'admin.notifications.title' | t"
+        [columns]="columns()"
+        [rows]="log()"
+        [rowId]="rowId"
+        [locale]="i18n.locale()"
+        [emptyText]="'admin.notifications.noLog' | t"
+      >
+        <ng-template cngDataGridCell="state" [cngDataGridCellOf]="log()" let-row>
+          <cng-badge [status]="logBadge[row.state]">{{ logLabel[row.state] | t }}</cng-badge>
+        </ng-template>
+      </cng-data-grid>
+    }
+  }
+</section>
+
+@if (state(); as s) {
+  <app-notification-dialog [(open)]="editOpen" [state]="s" (saved)="saved()" />
+  <app-email-dialog [(open)]="emailOpen" [state]="s" (saved)="saved()" />
+}

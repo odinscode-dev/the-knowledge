@@ -1,0 +1,108 @@
+<cng-modal
+  [open]="open()"
+  (openChange)="close($event)"
+  [heading]="'admin.notifications.title' | t"
+  size="medium"
+  [dismissible]="!busy()"
+  [closeLabel]="'common.cancel' | t"
+>
+  @if (confirmRemove()) {
+    <p>{{ "admin.notifications.removeMessage" | t }}</p>
+  } @else {
+    <div class="form">
+      <cng-form-field [label]="'admin.notifications.url' | t" [helper]="urlHint()">
+        <input
+          cngInput
+          type="password"
+          autocomplete="off"
+          placeholder="https://hooks.example.com/…"
+          [value]="url()"
+          (input)="url.set(text($event))"
+        />
+      </cng-form-field>
+      <cng-form-field
+        [label]="'admin.notifications.signingSecret' | t"
+        [helper]="(stored()?.has_signing_secret ? 'admin.notifications.signingSecretKeep' : 'admin.notifications.signingSecretHint') | t"
+      >
+        <input cngInput autocomplete="off" [value]="signingSecret()" (input)="typedSecret($event)" />
+      </cng-form-field>
+      <div>
+        <button cngButton="secondary" type="button" (click)="signingSecret.set(generate())">
+          {{ "admin.notifications.generate" | t }}
+        </button>
+      </div>
+      @if (stored()?.has_signing_secret && signingSecret() === "") {
+        <label cngChoice>
+          <input type="checkbox" cngCheckbox [checked]="removeSecret()" (change)="removeSecret.set(checked($event))" />
+          {{ "admin.notifications.removeSecret" | t }}
+        </label>
+      }
+
+      <p>{{ "admin.notifications.eventsHint" | t }}</p>
+      @for (event of allEvents; track event) {
+        <label cngChoice>
+          <input
+            type="checkbox"
+            cngCheckbox
+            [checked]="events().includes(event)"
+            (change)="toggle(event, checked($event))"
+          />
+          {{ eventLabel[event] | t }}
+        </label>
+      }
+      @if (events().includes("approvals")) {
+        <cng-form-field
+          [label]="'admin.notifications.approvalsAfter' | t"
+          [helper]="'admin.notifications.range' | t: { max: state().limits.max_approvals_after_hours }"
+        >
+          <input cngInput inputmode="numeric" [value]="approvalsText()" (input)="approvalsText.set(text($event))" />
+        </cng-form-field>
+      }
+      @if (events().includes("expiring")) {
+        <cng-form-field
+          [label]="'admin.notifications.expiringWithin' | t"
+          [helper]="'admin.notifications.range' | t: { max: state().limits.max_expiring_within_days }"
+        >
+          <input cngInput inputmode="numeric" [value]="expiringText()" (input)="expiringText.set(text($event))" />
+        </cng-form-field>
+      }
+      @if (events().includes("digest")) {
+        <app-digest-fields
+          [weekday]="digestWeekday()"
+          (weekdayChange)="digestWeekday.set($event)"
+          [hourText]="digestHourText()"
+          (hourTextChange)="digestHourText.set($event)"
+        />
+      }
+      <label cngChoice>
+        <input type="checkbox" cngCheckbox [checked]="enabled()" (change)="enabled.set(checked($event))" />
+        {{ "admin.notifications.enabled" | t }}
+      </label>
+      @if (error(); as text) {
+        <cng-alert status="negative">{{ text }}</cng-alert>
+      }
+    </div>
+  }
+  <ng-container cngModalFooter>
+    @if (confirmRemove()) {
+      <button cngButton="ghost" type="button" [disabled]="busy()" (click)="confirmRemove.set(false)">
+        {{ "admin.notifications.keepIt" | t }}
+      </button>
+      <button cngButton="negative" type="button" [disabled]="busy()" (click)="remove()">
+        {{ "admin.notifications.removeWebhook" | t }}
+      </button>
+    } @else {
+      @if (editing()) {
+        <button class="remove" cngButton="negative" type="button" [disabled]="busy()" (click)="confirmRemove.set(true)">
+          {{ "common.remove" | t }}
+        </button>
+      }
+      <button cngButton="ghost" type="button" [disabled]="busy()" (click)="open.set(false)">
+        {{ "common.cancel" | t }}
+      </button>
+      <button cngButton="primary" type="button" [disabled]="!canSave()" (click)="save()">
+        {{ "common.save" | t }}
+      </button>
+    }
+  </ng-container>
+</cng-modal>

@@ -1,0 +1,13 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended"
+  ],
+  "packageRules": [
+    {
+      "description": "Carbide is released as one set: @odinscode/carbide-shell pins @odinscode/carbide-core exactly, so updating one without the other installs core twice.",
+      "matchPackageNames": ["@odinscode/carbide-*"],
+      "groupName": "carbide"
+    }
+  ]
+}

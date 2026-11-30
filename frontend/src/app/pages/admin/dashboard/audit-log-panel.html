@@ -1,0 +1,110 @@
+<section class="panel">
+  <h2>
+    {{ "admin.audit.title" | t }}
+    <span class="legend-roles">
+      @for (role of legend; track role) {
+        <cng-badge [status]="badge(role)">{{ roleLabel[role] | t }}</cng-badge>
+      }
+    </span>
+  </h2>
+  <div class="filters">
+    <cng-form-field [label]="'admin.audit.search' | t" class="wide">
+      <input
+        cngInput
+        type="search"
+        [placeholder]="'admin.audit.searchPlaceholder' | t"
+        [value]="filters().query"
+        (input)="set('query', $event)"
+      />
+    </cng-form-field>
+    <cng-form-field [label]="'admin.audit.target' | t">
+      <select cngSelect (change)="set('targetType', $event)">
+        <option value="" [selected]="filters().targetType === ''">{{ "admin.audit.allTargets" | t }}</option>
+        @for (t of targets; track t.value) {
+          <option [value]="t.value" [selected]="filters().targetType === t.value">{{ t.label | t }}</option>
+        }
+      </select>
+    </cng-form-field>
+    <cng-form-field [label]="'admin.audit.action' | t">
+      <select cngSelect (change)="set('action', $event)">
+        <option value="" [selected]="filters().action === ''">{{ "admin.audit.allActions" | t }}</option>
+        @for (a of actions; track a) {
+          <option [value]="a" [selected]="filters().action === a">{{ actionLabel[a] | t }}</option>
+        }
+      </select>
+    </cng-form-field>
+    <cng-form-field [label]="'admin.audit.who' | t">
+      <input cngInput [value]="filters().actor" (input)="set('actor', $event)" />
+    </cng-form-field>
+    <cng-form-field [label]="'admin.audit.origin' | t">
+      <select cngSelect (change)="set('channel', $event)">
+        <option value="" [selected]="filters().channel === ''">{{ "admin.audit.allOrigins" | t }}</option>
+        @for (o of origins; track o.value) {
+          <option [value]="o.value" [selected]="filters().channel === o.value">{{ o.label | t }}</option>
+        }
+      </select>
+    </cng-form-field>
+    <cng-form-field [label]="'admin.audit.from' | t">
+      <input cngInput type="date" [value]="filters().since" (input)="set('since', $event)" />
+    </cng-form-field>
+    <cng-form-field [label]="'admin.audit.to' | t">
+      <input cngInput type="date" [value]="filters().until" (input)="set('until', $event)" />
+    </cng-form-field>
+  </div>
+
+  @if (error(); as text) {
+    <cng-alert status="negative">{{ text }}</cng-alert>
+  }
+  <cng-data-grid
+    class="log"
+    [label]="'admin.audit.title' | t"
+    [columns]="columns()"
+    [rows]="events()"
+    [rowId]="rowId"
+    [locale]="i18n.locale()"
+    [loading]="loading() && events().length === 0"
+    [loadingText]="'common.loading' | t"
+    [emptyText]="'admin.audit.none' | t"
+  >
+    <ng-template cngDataGridCell="actor" [cngDataGridCellOf]="events()" let-row>
+      @if (row.channel === "system") {
+        <cng-badge status="neutral">{{ "admin.audit.system" | t }}</cng-badge>
+      } @else {
+        <cng-badge [status]="row.actor_role === '' ? 'neutral' : badge(row.actor_role)">{{ row.actor_name || "—" }}</cng-badge>
+        @if (via(row) !== "") {
+          <span class="via">{{ via(row) }}</span>
+        }
+      }
+    </ng-template>
+    <ng-template cngDataGridCell="what" [cngDataGridCellOf]="events()" let-row>
+      <app-marked [text]="whatText(row)" [query]="query()" />
+    </ng-template>
+    <ng-template cngDataGridCell="target" [cngDataGridCellOf]="events()" let-row>
+      <app-marked [text]="targetName(row)" [query]="query()" />
+    </ng-template>
+    <ng-template cngDataGridCell="detail" [cngDataGridCellOf]="events()" let-row>
+      <app-marked [text]="detailOf(row)" [query]="query()" />
+    </ng-template>
+    <ng-template cngDataGridCell="change" [cngDataGridCellOf]="events()" let-row>
+      @if (hasViewableChange(row)) {
+        <button
+          cngButton="ghost"
+          type="button"
+          [attr.aria-label]="'admin.audit.viewChangeNamed' | t: { name: targetName(row) }"
+          (click)="view(row)"
+        >
+          {{ "admin.audit.viewChange" | t }}
+        </button>
+      }
+    </ng-template>
+  </cng-data-grid>
+  @if (cursor() !== undefined) {
+    <div>
+      <button cngButton="secondary" type="button" [disabled]="loading()" (click)="loadMore()">
+        {{ "admin.audit.loadMore" | t }}
+      </button>
+    </div>
+  }
+</section>
+
+<app-audit-change-dialog [(open)]="viewOpen" [event]="viewing()" [what]="viewing() ? whatText(viewing()!) : ''" [who]="viewing() ? whoText(viewing()!) : ''" />

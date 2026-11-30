@@ -1,0 +1,17 @@
+.form {
+  display: grid;
+  gap: var(--cng-space-4);
+}
+
+.kinds {
+  display: flex;
+  gap: var(--cng-space-3);
+}
+
+.passphrase {
+  font-family: var(--cng-font-mono);
+}
+
+.remove {
+  margin-inline-end: auto;
+}

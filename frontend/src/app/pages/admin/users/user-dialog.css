@@ -1,0 +1,25 @@
+.form {
+  display: grid;
+  gap: var(--cng-space-4);
+}
+
+.groups {
+  display: grid;
+  gap: var(--cng-space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  max-block-size: 14rem;
+  overflow: auto;
+}
+
+.groups legend {
+  margin-block-end: var(--cng-space-2);
+  font-size: var(--cng-fs-small);
+  color: var(--cng-text-secondary);
+}
+
+.hint {
+  margin: 0;
+  color: var(--cng-text-secondary);
+}

@@ -1,0 +1,75 @@
+# docker-compose.hardening.yml — resource ceilings matching the documented v1
+# "Minimum" sizing profile:
+# 8 GB RAM / 2-4 cores for the whole stack. Used to actually MEASURE whether
+# that profile holds up under real load instead of trusting the estimate.
+#
+# Usage: docker compose -f docker-compose.yml -f docker-compose.hardening.yml up -d
+# (or `just hardening-test`). Not meant for a normal dev machine — only for
+# deliberately testing the low end of the sizing profile.
+#
+# Matches the current stack (8 services: db,
+# api-gw, auth, storage, supavisor from supabase/docker-compose.yml, plus our
+# own backend, embeddings, graph-db) — the previous version still listed
+# rest/meta/realtime/studio/functions/imgproxy, services the vendored
+# supabase/docker-compose.yml no longer defines (already trimmed at the top
+# of that file: no Logflare/Vector analytics). `docker compose config` with
+# an override naming a service the base doesn't define tries to create it as
+# a brand-new service with no image/build — a hard validation error, caught
+# while preparing an installation. It had never
+# been re-verified against the trim. graph-db (Apache AGE, our second
+# Postgres) had no ceiling at all before — a real gap, since it's a full
+# second database process, not a lightweight sidecar.
+#
+# mem_limit/cpus (the plain Compose v2/v3 top-level fields) apply directly to
+# `docker compose up` without Swarm — unlike deploy.resources.limits, which
+# Compose only honors in Swarm mode.
+services:
+  db:
+    mem_limit: 3g
+    cpus: 1.0
+  graph-db:
+    # Derived data only (rebuildable from public.documents) and typically a
+    # much smaller working set than the main db — but it's still a full
+    # second Postgres process, not free.
+    mem_limit: 1g
+    cpus: 0.5
+  embeddings:
+    # Root cause of an earlier OOM crash-loop here (2g -> 3g -> 5g all failed,
+    # memory use tracked whatever ceiling it was given instead of settling):
+    # TEI's --tokenization-workers defaults to the HOST's visible CPU count,
+    # not the cgroup `cpus:` quota (cgroup CPU quotas throttle CPU time, they
+    # don't hide /proc/cpuinfo from the container) — on a 4-core host limited
+    # here to cpus: 1.0, it was still spinning up 4 workers, and
+    # --max-batch-tokens defaults to 16384 (full-throughput sizing, "the
+    # largest possible until the model is compute bound" per its own --help).
+    # Explicitly constraining both to match the real ceiling is what actually
+    # fixes it.
+    mem_limit: 2g
+    cpus: 1.0
+    environment:
+      TOKENIZATION_WORKERS: "1"
+      MAX_BATCH_TOKENS: "2048"
+  # The optional reranker (profile "reranker"): same TEI build and the
+  # same reasoning as embeddings above. Only applies when the profile is on.
+  reranker:
+    mem_limit: 2g
+    cpus: 1.0
+    environment:
+      TOKENIZATION_WORKERS: "1"
+      MAX_BATCH_TOKENS: "2048"
+  backend:
+    mem_limit: 256m
+    cpus: 0.25
+  auth:
+    mem_limit: 128m
+    cpus: 0.1
+  storage:
+    mem_limit: 256m
+    cpus: 0.15
+  supavisor:
+    # 128m measured at 96.5% (124MiB) idle, no load yet — too tight to trust.
+    mem_limit: 256m
+    cpus: 0.1
+  api-gw:
+    mem_limit: 128m
+    cpus: 0.1

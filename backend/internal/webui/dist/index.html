@@ -1,0 +1,15 @@
+<!doctype html>
+<!--
+  Placeholder — go:embed needs at least one file in dist/ to compile outside
+  Docker. backend/Dockerfile's frontend-build stage overwrites this whole
+  directory with the real `pnpm --dir frontend build` output before compiling
+  the Go binary, so a built image never serves this file.
+-->
+<html>
+  <head><title>The Knowledge</title></head>
+  <body>
+    <p>Frontend not built into this binary. Build the image via backend/Dockerfile
+    (which runs the frontend build automatically), or run
+    <code>pnpm --dir frontend dev</code> for local development.</p>
+  </body>
+</html>
