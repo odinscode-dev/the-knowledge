@@ -3,7 +3,9 @@
 This guide starts with a `the-knowledge-<date>.tar.gz` bundle. It contains the container
 images and embedding model for a fresh instance. On the target Linux x86-64 host you
 need Docker with the Compose plugin and `openssl`. You can install without internet access.
-If you have a Git checkout, see [Run from a checkout](https://github.com/odinscode-dev/the-knowledge/blob/HEAD/docs/DEVELOPMENT.md#run-from-a-checkout).
+If you have a Git checkout and internet access, run
+`./scripts/install.sh --online` instead; it pulls TK's images built by GitHub.
+See [Run from a checkout](https://github.com/odinscode-dev/the-knowledge/blob/HEAD/docs/DEVELOPMENT.md#run-from-a-checkout).
 
 ## First sign-in
 

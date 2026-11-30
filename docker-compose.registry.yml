@@ -1,0 +1,17 @@
+# Add this file to COMPOSE_FILE for an internet-connected checkout. GitHub
+# Actions publishes the three project images after CI passes. The source build
+# definitions in docker-compose.yml remain available for developers; the pull
+# policy and --no-build in install.sh --online make installation use GHCR.
+services:
+  migrate:
+    image: ghcr.io/odinscode-dev/the-knowledge-backend:${KS_IMAGE_TAG:-main}
+    pull_policy: always
+  backend:
+    image: ghcr.io/odinscode-dev/the-knowledge-backend:${KS_IMAGE_TAG:-main}
+    pull_policy: always
+  backup:
+    image: ghcr.io/odinscode-dev/the-knowledge-backup:${KS_IMAGE_TAG:-main}
+    pull_policy: always
+  db:
+    image: ghcr.io/odinscode-dev/the-knowledge-db:${KS_IMAGE_TAG:-main}
+    pull_policy: always

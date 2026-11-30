@@ -43,8 +43,11 @@ way back. See the [feature reference](FEATURES.md) for the full set.
 
 ## Get started
 
-- **Run from source.** Follow [Run from a checkout](docs/DEVELOPMENT.md#run-from-a-checkout)
-  for a local installation with Docker. The same guide covers packaging TK for offline use.
+- **Install from a checkout.** On an internet-connected Linux x86-64 host with Docker,
+  run `git clone https://github.com/odinscode-dev/the-knowledge.git`, then
+  `cd the-knowledge && ./scripts/install.sh --online`. GitHub Actions builds the
+  TK images; the first start downloads the embedding model. See
+  [Run from a checkout](docs/DEVELOPMENT.md#run-from-a-checkout) for details.
 - **Install a bundle.** If you already have a `the-knowledge-<date>.tar.gz` bundle,
   start with the [installation guide](QUICKSTART.md).
 - **Try it on a running TK instance.** [Your first session](docs/FIRST-SESSION.md) has

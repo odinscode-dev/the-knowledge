@@ -7,7 +7,10 @@
 # on a machine with internet, via USB stick or an internal network — whatever
 # air-gapped means for that target).
 #
-# Usage: ./scripts/install.sh [--hardening]
+# Usage: ./scripts/install.sh [--online] [--hardening]
+#   --online pulls the project images from GitHub Container Registry and lets
+#            the embeddings service download its model on first start. Use
+#            this after git clone on an internet-connected Linux x86-64 host.
 #   --hardening also layers docker-compose.hardening.yml (the documented
 #   "Minimum" sizing profile, ~8 GB RAM / 2-4 cores) — for hardware at or
 #   below that line, not for a normal dev/server machine.
@@ -21,14 +24,27 @@ cd "$(dirname "$0")/.."
 
 compose_files=(-f docker-compose.yml -f docker-compose.proxy.yml)
 compose_file_var="docker-compose.yml:docker-compose.proxy.yml"
-if [ "${1:-}" = "--hardening" ]; then
+online=false
+hardening=false
+for arg in "$@"; do
+  case "$arg" in
+    --online) online=true ;;
+    --hardening) hardening=true ;;
+    *) echo "usage: $0 [--online] [--hardening]" >&2; exit 2 ;;
+  esac
+done
+if [ "$online" = true ]; then
+  compose_files+=(-f docker-compose.registry.yml)
+  compose_file_var="${compose_file_var}:docker-compose.registry.yml"
+fi
+if [ "$hardening" = true ]; then
   compose_files+=(-f docker-compose.hardening.yml)
   compose_file_var="${compose_file_var}:docker-compose.hardening.yml"
   echo "==> --hardening: capping the stack to the Minimum sizing profile (docker-compose.hardening.yml)"
 fi
 
 dist=dist
-if [ ! -f "$dist/images.tar.gz" ] || [ ! -f "$dist/embeddings-data.tar.gz" ]; then
+if [ "$online" != true ] && { [ ! -f "$dist/images.tar.gz" ] || [ ! -f "$dist/embeddings-data.tar.gz" ]; }; then
   echo "missing $dist/images.tar.gz and/or $dist/embeddings-data.tar.gz — copy the bundle from scripts/bundle.sh here first" >&2
   exit 1
 fi
@@ -95,9 +111,12 @@ fi
 # Images first: the secret generator below runs a helper image (node) and the
 # model restore runs another (alpine); both come from the bundle, so a machine
 # without internet access works.
-echo "==> loading images"
-gunzip -c "$dist/images.tar.gz" | docker load
-helper_image=$(cat scripts/helper-image)
+if [ "$online" = true ]; then
+  echo "==> online install: project images will be pulled from GHCR"
+else
+  echo "==> loading images"
+  gunzip -c "$dist/images.tar.gz" | docker load
+fi
 
 fresh_install=false
 bootstrap_password=""
@@ -144,16 +163,25 @@ env_set COMPOSE_FILE "$compose_file_var"
 env_set KS_COOKIE_SECURE true
 if [ "$https_port" = 443 ]; then env_set KS_HTTPS_SUFFIX ""; else env_set KS_HTTPS_SUFFIX ":${https_port}"; fi
 
-echo "==> restoring the embedding model volume"
-# Labels as Compose writes them, so Compose adopts the volume without its "not created by Compose" warning.
-docker volume create --label com.docker.compose.project=knowledge-server --label com.docker.compose.volume=embeddings-data knowledge-server_embeddings-data >/dev/null
-docker run --rm \
-  -v knowledge-server_embeddings-data:/data \
-  -v "$(pwd)/$dist:/in" \
-  "$helper_image" sh -c "tar xzf /in/embeddings-data.tar.gz -C /data"
+if [ "$online" = true ]; then
+  echo "==> the embeddings service will download BGE-M3 on first start (several GB)"
+else
+  echo "==> restoring the embedding model volume"
+  # Labels as Compose writes them, so Compose adopts the volume without its "not created by Compose" warning.
+  docker volume create --label com.docker.compose.project=knowledge-server --label com.docker.compose.volume=embeddings-data knowledge-server_embeddings-data >/dev/null
+  helper_image=$(cat scripts/helper-image)
+  docker run --rm \
+    -v knowledge-server_embeddings-data:/data \
+    -v "$(pwd)/$dist:/in" \
+    "$helper_image" sh -c "tar xzf /in/embeddings-data.tar.gz -C /data"
+fi
 
 echo "==> starting the stack"
-docker compose "${compose_files[@]}" up -d
+if [ "$online" = true ]; then
+  docker compose "${compose_files[@]}" up -d --no-build
+else
+  docker compose "${compose_files[@]}" up -d
+fi
 
 # First name in KS_HOSTNAMES is the address printed and probed below.
 host=$(env_get KS_HOSTNAMES); host=${host:-localhost}; host=${host%%,*}; host=${host// /}

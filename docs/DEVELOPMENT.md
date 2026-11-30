@@ -39,16 +39,16 @@ The Supabase stack under `supabase/` is the official `docker/` tree (pulled in v
 
 ## Run from a checkout
 
-Use a Linux x86-64 host with internet access, Git, Docker with the Compose and
-Buildx plugins, and `openssl`. The first build pulls the container images and
-downloads the BGE-M3 embedding model, so allow several GB of disk space in
-addition to Docker's build cache.
+Use a Linux x86-64 host with internet access, Git, Docker with the Compose
+plugin, and `openssl`. GitHub Actions publishes TK's backend, backup, and
+database images to GitHub Container Registry after CI passes. The host pulls
+those images and downloads the BGE-M3 embedding model on first start, so allow
+several GB of disk space. No local Go, Node, or Buildx installation is needed.
 
 ```bash
 git clone https://github.com/odinscode-dev/the-knowledge.git
 cd the-knowledge
-./scripts/bundle.sh
-./scripts/install.sh
+./scripts/install.sh --online
 ./scripts/trust-ca.sh
 ```
 
@@ -57,9 +57,17 @@ printed initial password and change it when prompted. Follow the
 [installation guide](../QUICKSTART.md) for network access and the
 [first session walkthrough](FIRST-SESSION.md) to try TK with an agent.
 
+The installer generates a fresh `.env`, starts the HTTPS proxy, verifies the
+first admin login, and prints the address and temporary password. It records
+`docker-compose.registry.yml` in `.env`, so later `docker compose up -d` pulls
+the current `main` images. `KS_IMAGE_TAG` can select a published release tag.
+If the GHCR packages are private, sign in with Docker before installing;
+public packages allow anonymous pulls. To build everything locally or install
+without internet, use the bundle path below.
+
 ### Build an installable package
 
-After `./scripts/bundle.sh`, install Node 24, the pnpm version declared in
+Run `./scripts/bundle.sh` first. Then install Node 24, the pnpm version declared in
 `frontend/package.json`, Go 1.26+, and `jq` on the build machine. The package
 script uses them to collect third-party license texts.
 
